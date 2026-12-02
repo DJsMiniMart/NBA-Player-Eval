@@ -18,10 +18,16 @@ const pc = v => v == null || !isFinite(v) ? "—" : (v * 100).toFixed(1);
 const sg = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + v.toFixed(1);
 async function getJSON(p){ try{ const r = await fetch(p + "?t=" + Date.now()); return r.ok ? await r.json() : null; }catch(_){ return null; } }
 
-let LEAGUE = null, PLAYERS = null, IDS = new Map();
-const T = {games:"all", loc:"all", conf:"all", mode:"pg", sort:"pe", dir:-1};
+let LEAGUE = null, PLAYERS = null, PLOGS = null, IDS = new Map(), REC = {};
+const T = {games:"all", loc:"all", opp:"all", res:"all", conf:"all", mode:"pg", sort:"pe", dir:-1};
 const L = {mode:"pg"};
-const P = {q:"", team:"", qual:true, mode:"pg", sort:"pe", dir:-1};
+const P = {q:"", team:"", qual:true, mode:"pg", sort:"pe", dir:-1, games:"all", loc:"all", opp:"all", res:"all", role:"all"};
+/* each team's record so far, for "against .500 or better / below .500 teams" */
+function records(){
+  REC = {}; (LEAGUE ? LEAGUE.games : []).forEach(g => { const hw = g[4][0] > g[5][0]; [[g[2], hw], [g[3], !hw]].forEach(([c, w]) => { const r = REC[c] = REC[c] || [0, 0]; r[w ? 0 : 1]++; }); });
+}
+const winPct = c => { const r = REC[c]; return r && r[0] + r[1] ? r[0] / (r[0] + r[1]) : 0; };
+const oppOk = (f, c) => f === "all" || (f === "good" ? winPct(c) >= .5 : f === "bad" ? winPct(c) < .5 : (f === "East") === EAST.includes(c));
 
 /* ---------- teams ---------- */
 const poss = s => s[I.fga] - s[I.oreb] + s[I.tov] + 0.44 * s[I.fta];
@@ -29,10 +35,10 @@ function teamRows(){
   const by = {};
   Object.keys(TEAMS).forEach(c => by[c] = []);
   (LEAGUE ? LEAGUE.games : []).forEach(g => {
-    [[g[2], g[4], g[5], true], [g[3], g[5], g[4], false]].forEach(([c, me, them, home]) => { if(by[c]) by[c].push({me, them, home, min:g[6] || 48, clutch: !!g[7]}); });
+    [[g[2], g[4], g[5], true, g[3]], [g[3], g[5], g[4], false, g[2]]].forEach(([c, me, them, home, opp]) => { if(by[c]) by[c].push({me, them, home, opp, min:g[6] || 48, clutch: !!g[7]}); });
   });
   return Object.entries(by).filter(([c]) => T.conf === "all" || (T.conf === "East") === EAST.includes(c)).map(([c, list]) => {
-    let games = list.filter(g => T.loc === "all" || (T.loc === "home") === g.home);
+    let games = list.filter(g => (T.loc === "all" || (T.loc === "home") === g.home) && oppOk(T.opp, g.opp) && (T.res === "all" || (T.res === "w") === (g.me[0] > g.them[0])));
     if(T.games !== "all") games = games.slice(-(+T.games));
     const n = games.length;
     const t = COLS.map(() => 0), o = COLS.map(() => 0);
@@ -100,10 +106,29 @@ function drawTeams(){
 /* ---------- players ---------- */
 const PC = Object.fromEntries(["id","name","team","g","gs","min","pts","ast","dreb","oreb","stl","blk","tov","fgm","fga","fg3m","fg3a","ftm","fta","pm","dd","td","high",
   "c_sec","c_pts","c_ast","c_reb","c_stl","c_blk","c_tov","c_fgm","c_fga","c_fg3m","c_fg3a","c_ftm","c_fta","c_pm"].map((c,i) => [c, i]));
-function players(){
-  const most = Math.max(1, ...((PLAYERS && PLAYERS.players) || []).map(r => r[PC.g]));
+/* the All players filters: rebuild each player's totals from just the games that match */
+const pFiltered = () => ["games", "loc", "opp", "res", "role"].some(k => P[k] !== "all");
+function filteredRows(){
+  if(!PLOGS) return [];
+  const G = PLOGS.games, out = [];
+  Object.entries(PLOGS.players).forEach(([pid, [name, logs]]) => {
+    let L = logs.filter(x => { const g = G[x[0]], home = x[1] === 1, me = home ? g[2] : g[3], opp = home ? g[3] : g[2], won = home ? g[4] > g[5] : g[5] > g[4];
+      return (P.loc === "all" || (P.loc === "home") === home) && oppOk(P.opp, opp) && (P.res === "all" || (P.res === "w") === won) && (P.role === "all" || (P.role === "start") === (x[2] === 1)); });
+    if(P.games !== "all") L = L.slice(-(+P.games));
+    if(!L.length) return;
+    const last = L[L.length - 1], g = G[last[0]], team = last[1] === 1 ? g[2] : g[3];
+    const t = Array(15).fill(0); let dd = 0, td = 0, high = 0;
+    L.forEach(x => { for(let i = 0; i < 15; i++) t[i] += +x[3 + i] || 0; const cats = [x[4], x[6] + x[7], x[5], x[8], x[9]].filter(v => v >= 10).length; dd += cats >= 2; td += cats >= 3; high = Math.max(high, x[4]); });
+    // [id, name, team, g, gs, min, pts, ast, dreb, oreb, stl, blk, tov, fgm, fga, fg3m, fg3a, ftm, fta, pm, dd, td, high, clutch (not split by game)]
+    out.push([pid, name, team, L.length, L.filter(x => x[2] === 1).length, Math.round(t[0] * 10) / 10, ...t.slice(1, 15), dd, td, high, null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+  return out;
+}
+function players(useFilters){
+  const src = useFilters && pFiltered() ? filteredRows() : ((PLAYERS && PLAYERS.players) || []);
+  const most = Math.max(1, ...src.map(r => r[PC.g]));
   const minG = Math.max(1, Math.ceil(most * 0.5)), frac = Math.min(1, most / 82);
-  const list = ((PLAYERS && PLAYERS.players) || []).map(r => {
+  const list = src.map(r => {
     const g = r[PC.g], reb = r[PC.dreb] + r[PC.oreb], mins = r[PC.min];
     const o = {id: IDS.get(fold(r[PC.name])), name: r[PC.name], team: r[PC.team], g, gs: r[PC.gs], min: mins,
       pts: r[PC.pts], reb, oreb: r[PC.oreb], dreb: r[PC.dreb], ast: r[PC.ast], stl: r[PC.stl], blk: r[PC.blk], tov: r[PC.tov],
@@ -127,7 +152,7 @@ function players(){
   return {list, minG, most, frac};
 }
 const CLUTCH_MIN = 3;   // crunch-time minutes needed for the Clutch Pulse leaders
-const NOPG = ["pe","mvrp","cpe","fgp","fg3p","ftp","cfgp","dd","td","high","g"];
+const NOPG = ["pe","mvrp","cpe","fgp","fg3p","ftp","cfgp","dd","td","high","g","gs"];
 const per = (p, k, mode) => mode === "pg" && !NOPG.includes(k) ? p[k] / p.g : p[k];
 /* key, title, format per game, format total, needs (qualifier), note */
 const LEADS = [
@@ -143,7 +168,7 @@ function nameCell(p){
   return `${nm}<small>${esc(TEAMS[p.team] ? TEAMS[p.team].n : p.team)} · ${p.g} G</small>`;
 }
 function drawLeaders(){
-  const {list, minG, most, frac} = players();
+  const {list, minG, most, frac} = players(false);
   if(!list.length){ $('leadBody').innerHTML = `<div class="empty">No games yet this season.</div>`; return; }
   $('qualNote').textContent = `Per-game leaders need at least ${minG} game${minG === 1 ? "" : "s"} (half the most anyone has played, ${most}) and 10 minutes a game. Shooting percentages need a minimum number of makes that grows through the season (field goals ${Math.max(2, Math.ceil(300 * frac))}, threes ${Math.max(1, Math.ceil(82 * frac))}, free throws ${Math.max(1, Math.ceil(125 * frac))}).`;
   const mode = L.mode;
@@ -195,7 +220,7 @@ function drawTeamLeaders(){
   const el = $('tleadBody');
   if(!el) return;
   if(!LEAGUE || !LEAGUE.games.length){ el.innerHTML = `<div class="empty">No games yet this season.</div>`; return; }
-  const keep = {...T}; Object.assign(T, {games: "all", loc: "all", conf: "all", mode: "pg"});
+  const keep = {...T}; Object.assign(T, {games: "all", loc: "all", opp: "all", res: "all", conf: "all", mode: "pg"});
   const rows = teamRows().filter(r => r.n);
   Object.assign(T, keep);
   const show = TL.all ? 30 : 10;
@@ -211,8 +236,15 @@ const PCOLS = [["g","GP",n0,0],["gs","GS",n0,0],["min","MIN",n1,1],["pts","PTS",
   ["fg3m","3PM",n1,1],["fg3a","3PA",n1,0],["fg3p","3P%",pc,1],["ftm","FTM",n1,1],["fta","FTA",n1,0],["ftp","FT%",pc,1],
   ["pm","+/-",sg,1],["dd","DD",n0,1],["td","TD",n0,1],["high","High",n0,1],["pe","Pulse",n3,1],["mvrp","Pulse+",n3,1],["cpe","Clutch Pulse",n3,1],
   ["cmin","Clutch MIN",n1,1],["cpts","Clutch PTS",n1,1],["cfgp","Clutch FG%",pc,1],["cpm","Clutch +/-",sg,1]];
-function drawPlayers(){
-  const {list} = players();
+const CLUTCH_COLS = ["cpe", "cmin", "cpts", "cfgp", "cpm"];
+async function drawPlayers(){
+  const on = pFiltered();
+  $('pReset').hidden = !on;
+  if(on && !PLOGS){ $('playerTable').innerHTML = `<div class="empty">Loading every game…</div>`; PLOGS = await getJSON("data/teams/plogs.json"); if(!PLOGS){ $('playerTable').innerHTML = `<div class="empty">Couldn't load the game-by-game stats. Try again in a minute.</div>`; return; } }
+  const fl = [P.games !== "all" ? `last ${P.games} games` : "", P.loc !== "all" ? `${P.loc} games` : "", P.opp === "good" ? "vs .500 or better teams" : P.opp === "bad" ? "vs teams below .500" : P.opp !== "all" ? `vs the ${P.opp}` : "",
+    P.res === "w" ? "wins" : P.res === "l" ? "losses" : "", P.role === "start" ? "games he started" : P.role === "bench" ? "games off the bench" : ""].filter(Boolean);
+  $('pFilterNote').hidden = !on; if(on) $('pFilterNote').textContent = `Showing ${fl.join(", ")}. Clutch columns are for the whole season only. Records for .500 are each team's record today.`;
+  const {list} = players(true);
   const q = fold(P.q);
   let rows = list.filter(p => (!P.qual || p.qual) && (!P.team || p.team === P.team) && (!q || fold(p.name).includes(q)));
   rows.sort((a,b) => P.sort === "name" ? a.name.localeCompare(b.name) * -P.dir : ((per(a, P.sort, P.mode) ?? -1e9) - (per(b, P.sort, P.mode) ?? -1e9)) * P.dir);
@@ -220,7 +252,7 @@ function drawPlayers(){
   $('playerTable').innerHTML = rows.length ? `<table><thead><tr><th class="l">#</th><th class="l stick" data-k="name">Player</th><th class="l" data-k="team">Team</th>
     ${PCOLS.map(([k, h]) => `<th data-k="${k}" class="${k === P.sort ? "on" : ""}">${h}${k === P.sort ? (P.dir < 0 ? " ▾" : " ▴") : ""}</th>`).join("")}</tr></thead>
     <tbody>${rows.slice(0, 600).map((p, i) => `<tr><td class="l rk">${i + 1}</td><td class="l stick">${p.id ? `<a href="pe.html#/player/${encodeURIComponent(p.id)}">${esc(p.name)}</a>` : esc(p.name)}</td><td class="l"><a href="team.html#${p.team}">${esc(p.team)}</a></td>
-      ${PCOLS.map(([k, , f]) => { const v = per(p, k, P.mode); return `<td class="${k === P.sort ? "on " : ""}${k === "pm" ? (v >= 0 ? "pos" : "neg") : ""}">${fmtTot(k, f)(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`
+      ${PCOLS.map(([k, , f]) => { const v = per(p, k, P.mode); return `<td class="${k === P.sort ? "on " : ""}${k === "pm" ? (v >= 0 ? "pos" : "neg") : ""}">${on && CLUTCH_COLS.includes(k) ? "—" : fmtTot(k, f)(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`
     : `<div class="empty">No players match.${P.qual ? " Try turning off “Only qualified players”." : ""}</div>`;
   $('playerTable').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
     const k = th.dataset.k; if(k === "team") return;
@@ -236,7 +268,7 @@ function seg(id, obj, draw){
 }
 async function init(){
   const [lg, pl, st] = await Promise.all([getJSON("data/teams/league.json"), getJSON("data/teams/players.json"), getJSON("data/stats.json")]);
-  LEAGUE = lg; PLAYERS = pl;
+  LEAGUE = lg; PLAYERS = pl; records();
   ((st && st.players) || []).forEach(p => IDS.set(fold(p.name), p.id));
   const games = LEAGUE ? LEAGUE.games.length : 0;
   $('meta').textContent = `${(LEAGUE && LEAGUE.season) || ""} season · ${games} game${games === 1 ? "" : "s"} played` + (LEAGUE && LEAGUE.at ? ` · updated ${new Date(LEAGUE.at).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}` : "");
@@ -244,13 +276,52 @@ async function init(){
   $('tGames').onchange = e => { T.games = e.target.value; drawTeams(); };
   $('tLoc').onchange = e => { T.loc = e.target.value; drawTeams(); };
   $('tConf').onchange = e => { T.conf = e.target.value; drawTeams(); };
+  $('tOpp').onchange = e => { T.opp = e.target.value; drawTeams(); };
+  $('tRes').onchange = e => { T.res = e.target.value; drawTeams(); };
+  [["pGames", "games"], ["pLoc", "loc"], ["pOpp", "opp"], ["pRes", "res"], ["pRole", "role"]].forEach(([id, k]) => $(id).onchange = e => { P[k] = e.target.value; drawPlayers(); });
+  $('pReset').onclick = () => { ["games", "loc", "opp", "res", "role"].forEach(k => P[k] = "all"); ["pGames", "pLoc", "pOpp", "pRes", "pRole"].forEach(id => $(id).value = "all"); drawPlayers(); };
   seg('tMode', T, drawTeams); seg('lMode', L, drawLeaders); seg('pMode', P, drawPlayers);
   document.querySelectorAll('#tlShow button').forEach(b => b.onclick = () => { TL.all = b.dataset.m === "all"; document.querySelectorAll('#tlShow button').forEach(x => x.classList.toggle("on", x === b)); drawTeamLeaders(); });
   $('pQ').oninput = e => { P.q = e.target.value; drawPlayers(); };
   $('pTeam').onchange = e => { P.team = e.target.value; drawPlayers(); };
   $('pQual').onchange = e => { P.qual = e.target.checked; drawPlayers(); };
   drawTeams(); drawLeaders(); drawTeamLeaders(); drawPlayers();
-  topScroll('teamTable'); topScroll('playerTable');
+  topScroll('teamTable'); topScroll('playerTable'); pinHead('teamTable'); pinHead('playerTable');
+}
+/* the table header stays pinned under the menu while you scroll the page past the table (a fixed copy of the
+   real header, sized to match its columns and kept in step when the table scrolls sideways) */
+function pinHead(id){
+  const box = $(id); if(!box) return;
+  const fh = document.createElement("div"); fh.className = "fhead"; fh.setAttribute("aria-hidden", "true"); document.body.appendChild(fh);
+  let src = null;
+  const top = () => { let y = 0; document.querySelectorAll(".sitenav, .jt").forEach(el => { const r = el.getBoundingClientRect(); if(getComputedStyle(el).position === "sticky" || getComputedStyle(el).position === "fixed") y = Math.max(y, r.bottom); }); return Math.max(0, y); };
+  const build = () => {
+    const t = box.querySelector("table"), th = t && t.tHead; src = th;
+    if(!th){ fh.innerHTML = ""; fh.style.display = "none"; return; }
+    fh.innerHTML = `<table><thead>${th.rows[0].outerHTML}</thead></table>`;
+    fh.querySelectorAll("th").forEach((c, i) => c.onclick = () => { const real = th.rows[0].cells[i]; if(real) real.click(); });
+    size();
+  };
+  const size = () => {
+    if(!src) return; const t = box.querySelector("table"); const ft = fh.querySelector("table"); if(!t || !ft) return;
+    ft.style.width = t.offsetWidth + "px";
+    const a = src.rows[0].cells, b = ft.rows[0].cells;
+    for(let i = 0; i < a.length && i < b.length; i++){ const w = a[i].getBoundingClientRect().width + "px"; b[i].style.width = w; b[i].style.minWidth = w; b[i].style.maxWidth = w; }
+    place();
+  };
+  const place = () => {
+    const t = box.querySelector("table"); if(!src || !t){ fh.style.display = "none"; return; }
+    const y = top(), r = box.getBoundingClientRect(), h = src.getBoundingClientRect().height;
+    const show = src.getBoundingClientRect().top < y && r.bottom > y + h + 30;
+    fh.style.display = show ? "block" : "none"; if(!show) return;
+    fh.style.top = y + "px"; fh.style.left = r.left + "px"; fh.style.width = box.clientWidth + "px";
+    const ft = fh.querySelector("table"); ft.style.transform = `translateX(${-box.scrollLeft}px)`;
+    const st = ft.querySelector("th.stick"); if(st) st.style.transform = `translateX(${Math.max(0, box.scrollLeft - st.offsetLeft)}px)`;
+  };
+  new MutationObserver(build).observe(box, {childList: true});
+  window.addEventListener("scroll", place, {passive: true}); box.addEventListener("scroll", place, {passive: true});
+  window.addEventListener("resize", size); if(window.ResizeObserver) new ResizeObserver(size).observe(box);
+  build();
 }
 /* a scroll bar above a wide table, always visible (phones and Macs hide the normal one), kept in step with the table */
 function topScroll(id){

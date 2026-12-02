@@ -99,6 +99,7 @@ def build(now=None, current_year=None):
             "pressure": press.get(code), "oppProfile": profile.get(code)})
     write_box_scores(acc, tgames)
     write_player_totals(acc, tgames, season, now)
+    write_player_logs(acc, tgames, season, now)
     print(f"Team pages: {len(games)} games, {sum(len(v) for v in stints.values())} games with lineups")
 
 
@@ -243,6 +244,35 @@ def write_player_totals(acc, tgames, season, now):
         "players": rows,
         # go-ahead and tying baskets in crunch time: [game id, date, opponent, period, seconds left, kind, play, score, opp score]
         "moments": moments_by_player(acc, tgames)})
+
+
+def write_player_logs(acc, tgames, season, now):
+    """data/teams/plogs.json: every player's games this season, for the Stat Lab's filters (last 5/10/15/20 games,
+    home/away, vs winning or losing teams, wins/losses, starts). Compact: games are listed once and each log points
+    at one by number.
+    games: [game id, date, home, away, home points, away points]
+    players: {id: [name, [[game #, 1 if home else 0, started, min, pts, ast, dreb, oreb, stl, blk, tov,
+                            fgm, fga, 3pm, 3pa, ftm, fta, +/-], ...]]}"""
+    order = sorted(tgames, key=lambda g: (tgames[g][0], g))
+    gix = {g: i for i, g in enumerate(order)}
+    games = [[g, tgames[g][0], tgames[g][1], tgames[g][2], tgames[g][3][0], tgames[g][4][0]] for g in order]
+    num = lambda v: (round(v, 1) if isinstance(v, float) else v) if isinstance(v, (int, float)) else 0
+    out = {}
+    for pid, pl in acc.get("players", {}).items():
+        rows = []
+        for lg in pl.get("logs", []):
+            gid, opp = lg[0], lg[2]
+            if gid not in gix:
+                continue
+            home = 1 if opp == tgames[gid][2] else 0   # his opponent is the away team, so he's at home
+            rows.append([gix[gid], home, 1 if lg[20] else 0] + [num(lg[k]) for k in range(4, 19)])
+        if rows:
+            out[pid] = [pl.get("n", pid), sorted(rows)]
+    save(os.path.join(TEAMS_DIR, "plogs.json"), {
+        "season": season, "at": now.isoformat(timespec="seconds"),
+        "cols": ["game", "home", "start", "min", "pts", "ast", "dreb", "oreb", "stl", "blk", "tov",
+                 "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "pm"],
+        "games": games, "players": out})
 
 
 def moments_by_player(acc, tgames):

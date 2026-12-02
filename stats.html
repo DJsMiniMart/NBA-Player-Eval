@@ -41,11 +41,14 @@
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;}
   .seg button{border:0;border-radius:0;}
   .tw{overflow:auto;}
+  /* a copy of a table's header that stays pinned under the menu while the page scrolls past the table */
+  .fhead{position:fixed;z-index:25;overflow:hidden;display:none;background:var(--panel);box-shadow:0 2px 6px rgba(0,0,0,.08);border-bottom:1px solid var(--line);}
+  .fhead table{table-layout:fixed;} .fhead th{position:static;border-bottom:0;} .fhead th.stick{position:relative;z-index:3;}
   .tw-top{position:relative;height:12px;margin:2px 0 8px;border-radius:6px;background:var(--row,#eef1f6);border:1px solid var(--line,#dde2ea);cursor:pointer;touch-action:none;}
   .tw-thumb{position:absolute;top:1px;left:0;height:8px;border-radius:5px;background:var(--dim,#5b6475);opacity:.55;cursor:grab;touch-action:none;}
   .tw-thumb:hover,.tw-thumb:active{opacity:.85;}
   table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}
-  th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--dim);text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel);position:sticky;top:0;z-index:1;cursor:pointer;user-select:none;}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--dim);text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel);cursor:pointer;user-select:none;}
   th:hover{color:var(--ink);}
   th.on{color:var(--accent);}
   th.l,td.l{text-align:left;}
@@ -90,10 +93,12 @@
     <div class="ctl">
       <label for="tGames">Games</label><select id="tGames"><option value="all">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option><option value="20">Last 20</option></select>
       <label for="tLoc">Where</label><select id="tLoc"><option value="all">Home &amp; away</option><option value="home">Home</option><option value="away">Away</option></select>
+      <label for="tOpp">Against</label><select id="tOpp"><option value="all">Everyone</option><option value="good">.500 or better teams</option><option value="bad">Below .500 teams</option><option value="East">East teams</option><option value="West">West teams</option></select>
+      <label for="tRes">Result</label><select id="tRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
       <label for="tConf">Teams</label><select id="tConf"><option value="all">All 30</option><option value="East">East</option><option value="West">West</option></select>
       <span class="seg" id="tMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button></span>
     </div>
-    <div class="card"><div class="tw" style="max-height:760px" id="teamTable"><div class="empty">Loading…</div></div></div>
+    <div class="card"><div class="tw" id="teamTable"><div class="empty">Loading…</div></div></div>
   </section>
   <section id="leaders">
     <h2>League leaders</h2>
@@ -109,14 +114,23 @@
   </section>
   <section id="players">
     <h2>All players</h2>
-    <p class="note">Every player who has played this season. Click a column to sort.</p>
+    <p class="note">Every player who has played this season. Click a column to sort. Use the filters to look at a stretch of games: "Last 10" is each player's last 10 games that match the other filters.</p>
     <div class="ctl">
       <input id="pQ" type="search" placeholder="Search player">
       <select id="pTeam"><option value="">All teams</option></select>
       <label><input type="checkbox" id="pQual" checked> Only qualified players</label>
+    </div>
+    <div class="ctl">
+      <label for="pGames">Games</label><select id="pGames"><option value="all">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option><option value="20">Last 20</option></select>
+      <label for="pLoc">Where</label><select id="pLoc"><option value="all">Home &amp; away</option><option value="home">Home</option><option value="away">Away</option></select>
+      <label for="pOpp">Against</label><select id="pOpp"><option value="all">Everyone</option><option value="good">.500 or better teams</option><option value="bad">Below .500 teams</option><option value="East">East teams</option><option value="West">West teams</option></select>
+      <label for="pRes">Result</label><select id="pRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
+      <label for="pRole">Role</label><select id="pRole"><option value="all">Starter or bench</option><option value="start">Started</option><option value="bench">Off the bench</option></select>
+      <button type="button" id="pReset" hidden>Clear filters</button>
       <span class="seg" id="pMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button></span>
     </div>
-    <div class="card"><div class="tw" style="max-height:760px" id="playerTable"></div></div>
+    <p class="note" id="pFilterNote" hidden></p>
+    <div class="card"><div class="tw" id="playerTable"></div></div>
   </section>
   <footer>Game data from ESPN's public feeds, collected by the daily update. Ranks and leaders use this season's games so far. <span id="asof"></span></footer>
 </div>
