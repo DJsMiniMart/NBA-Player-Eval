@@ -39,7 +39,7 @@
   .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
   .ctl label{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-right:-2px;}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;}
-  .seg button{border:0;border-radius:0;}
+  .seg button{border:0;border-radius:0;white-space:nowrap;}
   .tw{overflow:auto;}
   /* a copy of a table's header that stays pinned under the menu while the page scrolls past the table */
   .fhead{position:fixed;z-index:25;overflow:hidden;display:none;background:var(--panel);box-shadow:0 2px 6px rgba(0,0,0,.08);border-bottom:1px solid var(--line);}
@@ -96,7 +96,7 @@
       <label for="tOpp">Against</label><select id="tOpp"><option value="all">Everyone</option><option value="good">.500 or better teams</option><option value="bad">Below .500 teams</option><option value="East">East teams</option><option value="West">West teams</option></select>
       <label for="tRes">Result</label><select id="tRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
       <label for="tConf">Teams</label><select id="tConf"><option value="all">All 30</option><option value="East">East</option><option value="West">West</option></select>
-      <span class="seg" id="tMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button></span>
+      <span class="seg" id="tMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button><button data-m="p100" title="Per 100 possessions">Per 100 poss</button></span>
     </div>
     <div class="card"><div class="tw" id="teamTable"><div class="empty">Loading…</div></div></div>
   </section>
@@ -127,7 +127,7 @@
       <label for="pRes">Result</label><select id="pRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
       <label for="pRole">Role</label><select id="pRole"><option value="all">Starter or bench</option><option value="start">Started</option><option value="bench">Off the bench</option></select>
       <button type="button" id="pReset" hidden>Clear filters</button>
-      <span class="seg" id="pMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button></span>
+      <span class="seg" id="pMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button><button data-m="p36" title="Per 36 minutes played">Per 36</button><button data-m="p100" title="Per 100 team possessions while he's on the floor">Per 100 poss</button></span>
     </div>
     <p class="note" id="pFilterNote" hidden></p>
     <div class="card"><div class="tw" id="playerTable"></div></div>

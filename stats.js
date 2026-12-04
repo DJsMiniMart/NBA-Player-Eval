@@ -44,8 +44,8 @@ function teamRows(){
     const t = COLS.map(() => 0), o = COLS.map(() => 0);
     let w = 0, min = 0;
     games.forEach(g => { g.me.forEach((v,i) => t[i] += v); g.them.forEach((v,i) => o[i] += v); if(g.me[0] > g.them[0]) w++; min += g.min; });
-    const per = T.mode === "pg" && n ? 1 / n : 1;
     const P2 = (poss(t) + poss(o)) / 2;
+    const per = T.mode === "pg" && n ? 1 / n : T.mode === "p100" && P2 ? 100 / P2 : 1;
     const reb = t[I.oreb] + t[I.dreb];
     const cg = games.filter(g => g.clutch), cw = cg.filter(g => g.me[0] > g.them[0]).length;
     return {c, n, w, l: n - w, winp: n ? w / n : null, cw, cl: cg.length - cw, cwp: cg.length ? cw / cg.length : null,
@@ -153,7 +153,16 @@ function players(useFilters){
 }
 const CLUTCH_MIN = 3;   // crunch-time minutes needed for the Clutch Pulse leaders
 const NOPG = ["pe","mvrp","cpe","fgp","fg3p","ftp","cfgp","dd","td","high","g","gs"];
-const per = (p, k, mode) => mode === "pg" && !NOPG.includes(k) ? p[k] / p.g : p[k];
+/* per 36 minutes, or per 100 possessions while he's on the floor (his minutes x his team's pace) */
+let PACE = {};
+const CLUTCHK = ["cmin", "cpts", "cpm"];
+const per = (p, k, mode) => {
+  if(NOPG.includes(k) || mode === "tot") return p[k];
+  if(mode === "pg" || CLUTCHK.includes(k) || k === "min") return p[k] / p.g;
+  if(mode === "p36") return p.min ? p[k] / p.min * 36 : null;
+  if(mode === "p100"){ const poss = p.min / 48 * (PACE[p.team] || 100); return poss ? p[k] / poss * 100 : null; }
+  return p[k];
+};
 /* key, title, format per game, format total, needs (qualifier), note */
 const LEADS = [
   ["pts","Points",n1,n0],["reb","Rebounds",n1,n0],["ast","Assists",n1,n0],["stl","Steals",n1,n0],["blk","Blocks",n1,n0],
@@ -243,7 +252,8 @@ async function drawPlayers(){
   if(on && !PLOGS){ $('playerTable').innerHTML = `<div class="empty">Loading every game…</div>`; PLOGS = await getJSON("data/teams/plogs.json"); if(!PLOGS){ $('playerTable').innerHTML = `<div class="empty">Couldn't load the game-by-game stats. Try again in a minute.</div>`; return; } }
   const fl = [P.games !== "all" ? `last ${P.games} games` : "", P.loc !== "all" ? `${P.loc} games` : "", P.opp === "good" ? "vs .500 or better teams" : P.opp === "bad" ? "vs teams below .500" : P.opp !== "all" ? `vs the ${P.opp}` : "",
     P.res === "w" ? "wins" : P.res === "l" ? "losses" : "", P.role === "start" ? "games he started" : P.role === "bench" ? "games off the bench" : ""].filter(Boolean);
-  $('pFilterNote').hidden = !on; if(on) $('pFilterNote').textContent = `Showing ${fl.join(", ")}. Clutch columns are for the whole season only. Records for .500 are each team's record today.`;
+  const mnote = P.mode === "p36" ? "Per 36 = his numbers for every 36 minutes he plays (minutes stay per game)." : P.mode === "p100" ? "Per 100 poss = his numbers for every 100 possessions his team plays while he's on the floor, estimated from his minutes and his team's pace (minutes stay per game)." : "";
+  $('pFilterNote').hidden = !on && !mnote; $('pFilterNote').textContent = [on ? `Showing ${fl.join(", ")}. Clutch columns are for the whole season only. Records for .500 are each team's record today.` : "", mnote].filter(Boolean).join(" ");
   const {list} = players(true);
   const q = fold(P.q);
   let rows = list.filter(p => (!P.qual || p.qual) && (!P.team || p.team === P.team) && (!q || fold(p.name).includes(q)));
@@ -269,6 +279,7 @@ function seg(id, obj, draw){
 async function init(){
   const [lg, pl, st] = await Promise.all([getJSON("data/teams/league.json"), getJSON("data/teams/players.json"), getJSON("data/stats.json")]);
   LEAGUE = lg; PLAYERS = pl; records();
+  { const keep = {...T}; Object.assign(T, {games: "all", loc: "all", opp: "all", res: "all", conf: "all", mode: "pg"}); teamRows().forEach(r => { if(r.pace) PACE[r.c] = r.pace; }); Object.assign(T, keep); }
   ((st && st.players) || []).forEach(p => IDS.set(fold(p.name), p.id));
   const games = LEAGUE ? LEAGUE.games.length : 0;
   $('meta').textContent = `${(LEAGUE && LEAGUE.season) || ""} season · ${games} game${games === 1 ? "" : "s"} played` + (LEAGUE && LEAGUE.at ? ` · updated ${new Date(LEAGUE.at).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}` : "");
