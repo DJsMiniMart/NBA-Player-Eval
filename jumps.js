@@ -13,7 +13,12 @@ css.textContent = `
 .jt a{white-space:nowrap;text-decoration:none;color:var(--dim,#5b6475);font:600 13px/1.4 Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;}
 .jt a:hover{color:var(--ink,#0f172a);background:var(--panel,#fff);text-decoration:none;}
 .jt a.on{color:#fff;background:var(--accent,#C8102E);}
-[data-jump-target]{scroll-margin-top:118px;}`;
+[data-jump-target]{scroll-margin-top:var(--jt-gap,118px);}
+/* lots of sections (the Locker Room's 30 teams): every button fits on screen, wrapping into rows instead of scrolling */
+.jt.many .jt-in{display:grid;grid-template-columns:repeat(var(--jt-cols,15),minmax(0,1fr));gap:3px;overflow:visible;padding:6px 16px;}
+.jt.many a{padding:4px 0;text-align:center;font-size:12.5px;}
+@media (min-width:1100px){ .jt.many .jt-in{grid-template-columns:repeat(var(--jt-n,30),minmax(0,1fr));gap:2px;} .jt.many a{font-size:12px;} }
+@media (max-width:600px){ .jt.many .jt-in{grid-template-columns:repeat(var(--jt-ph,10),minmax(0,1fr));gap:2px;padding:5px 10px;} .jt.many a{font-size:11px;padding:3px 0;letter-spacing:-.2px;} }`;
 document.head.appendChild(css);
 
 const bar = document.createElement("nav");
@@ -50,6 +55,9 @@ function build(){
   if(s === sig && list.every((el, i) => el === targets[i])) return;
   sig = s; targets = list;
   bar.hidden = list.length < 2;
+  const many = list.length > 12 && list.every(el => label(el).length <= 4);   // short codes like team abbreviations
+  bar.classList.toggle("many", many);
+  if(many){ bar.style.setProperty("--jt-n", list.length); bar.style.setProperty("--jt-cols", Math.ceil(list.length / 2)); bar.style.setProperty("--jt-ph", Math.ceil(list.length / 3)); }
   list.forEach(el => el.setAttribute("data-jump-target", ""));
   inner.innerHTML = list.map((el, i) => `<a href="#" data-i="${i}">${label(el).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])}</a>`).join("");
   inner.querySelectorAll("a").forEach(a => a.onclick = e => {   // scroll only: many pages route on the URL hash
@@ -57,12 +65,15 @@ function build(){
     const el = targets[+a.dataset.i];
     if(el) el.scrollIntoView({behavior: "smooth", block: "start"});
   });
-  mark();
+  mark(); gap();
 }
+/* sections scroll to just under the bar, however tall it is */
+function gap(){ if(!bar.hidden) document.documentElement.style.setProperty("--jt-gap", Math.round(57 + bar.offsetHeight + 8) + "px"); }
 function mark(){
   if(bar.hidden || !targets.length) return;
   let cur = 0;
-  targets.forEach((el, i) => { if(el.getBoundingClientRect().top < 140) cur = i; });
+  const line = 57 + bar.offsetHeight + 24;
+  targets.forEach((el, i) => { if(el.getBoundingClientRect().top < line) cur = i; });
   if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = targets.length - 1;
   inner.querySelectorAll("a").forEach((a, i) => {
     const on = i === cur;
@@ -78,7 +89,7 @@ const soon = () => { clearTimeout(timer); timer = setTimeout(build, 200); };
 new MutationObserver(muts => { if(muts.some(m => !bar.contains(m.target))) soon(); })
   .observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "class"]});
 window.addEventListener("scroll", () => requestAnimationFrame(mark), {passive: true});
-window.addEventListener("resize", soon);
+window.addEventListener("resize", () => { soon(); gap(); });
 window.addEventListener("hashchange", soon);
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 window.Jumps = {refresh: build};
