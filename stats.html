@@ -37,6 +37,11 @@
   .note{color:var(--dim);font-size:12.5px;margin:0 0 12px;}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;}
   .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  details.more{margin:-4px 0 12px;} details.more summary{cursor:pointer;font:600 13px Inter,sans-serif;color:var(--court,#1D428A);margin-bottom:8px;}
+  details.more .ctl{margin-bottom:0;} .mcount{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--accent,#C8102E);color:#fff;font-size:11px;text-align:center;} .mcount:empty{display:none;}
+  .dates input{font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);}
+  .fi{display:inline-flex;align-items:center;gap:6px;}
+  @media (max-width:640px){ .ctl:has(.fi){display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;} .fi{flex-direction:column;align-items:stretch;gap:3px;} .fi select{width:100%;min-width:0;} .ctl:has(.fi) .seg, .ctl:has(.fi) .dates, .ctl:has(.fi) button{grid-column:1/-1;} .ctl:has(.fi) > button{justify-self:start;} }
   .ctl label{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-right:-2px;}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;}
   .seg button{border:0;border-radius:0;white-space:nowrap;}
@@ -97,7 +102,16 @@
       <label for="tRes">Result</label><select id="tRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
       <label for="tConf">Teams</label><select id="tConf"><option value="all">All 30</option><option value="East">East</option><option value="West">West</option></select>
       <span class="seg" id="tMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button><button data-m="p100" title="Per 100 possessions">Per 100 poss</button></span>
+      <button type="button" id="tReset" hidden>Clear filters</button>
     </div>
+    <details class="more" id="tMore"><summary>More filters <span class="mcount" id="tCount"></span></summary><div class="ctl">
+      <label for="tWhen">When</label><select id="tWhen"></select>
+      <span class="dates" id="tDates" hidden><input type="date" id="tFrom" aria-label="From"> to <input type="date" id="tTo" aria-label="To"></span>
+      <label for="tRest">Rest</label><select id="tRest"><option value="all">Any rest</option><option value="b2b">2nd night of a back-to-back</option><option value="1">1 day of rest</option><option value="2">2+ days of rest</option></select>
+      <label for="tMargin">Game</label><select id="tMargin"><option value="all">Any finish</option><option value="close">Close (decided by 5 or less)</option><option value="blow">Blowouts (15+)</option><option value="ot">Overtime</option></select>
+      <label for="tAfter">After</label><select id="tAfter"><option value="all">Any previous game</option><option value="w">After a win</option><option value="l">After a loss</option></select>
+    </div></details>
+    <p class="note" id="tFilterNote" hidden></p>
     <div class="card"><div class="tw" id="teamTable"><div class="empty">Loading…</div></div></div>
   </section>
   <section id="leaders">
@@ -129,6 +143,16 @@
       <button type="button" id="pReset" hidden>Clear filters</button>
       <span class="seg" id="pMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button><button data-m="p36" title="Per 36 minutes played">Per 36</button><button data-m="p100" title="Per 100 team possessions while he's on the floor">Per 100 poss</button></span>
     </div>
+    <details class="more" id="pMore"><summary>More filters <span class="mcount" id="pCount"></span></summary><div class="ctl">
+      <label for="pWhen">When</label><select id="pWhen"></select>
+      <span class="dates" id="pDates" hidden><input type="date" id="pFrom" aria-label="From"> to <input type="date" id="pTo" aria-label="To"></span>
+      <label for="pRest">Rest</label><select id="pRest"><option value="all">Any rest</option><option value="b2b">2nd night of a back-to-back</option><option value="1">1 day of rest</option><option value="2">2+ days of rest</option></select>
+      <label for="pMargin">Game</label><select id="pMargin"><option value="all">Any finish</option><option value="close">Close (decided by 5 or less)</option><option value="blow">Blowouts (15+)</option><option value="ot">Overtime</option></select>
+      <label for="pAfter">After</label><select id="pAfter"><option value="all">Any previous game</option><option value="w">After a win</option><option value="l">After a loss</option></select>
+      <label for="pMins">Minutes</label><select id="pMins"><option value="0">Any minutes</option><option value="20">Games with 20+ min</option><option value="30">Games with 30+ min</option><option value="35">Games with 35+ min</option></select>
+      <label for="pPos">Position</label><select id="pPos"><option value="all">All positions</option><option value="G">Guards</option><option value="F">Forwards</option><option value="C">Centers</option><option value="PG">Point guards</option><option value="SG">Shooting guards</option><option value="SF">Small forwards</option><option value="PF">Power forwards</option><option value="W">Wings (SG, SF)</option><option value="B">Bigs (PF, C)</option></select>
+      <label for="pAge">Age</label><select id="pAge"><option value="all">Any age</option><option value="rookie">Rookies</option><option value="u23">23 or younger</option><option value="24">24 to 29</option><option value="30">30 or older</option></select>
+    </div></details>
     <p class="note" id="pFilterNote" hidden></p>
     <div class="card"><div class="tw" id="playerTable"></div></div>
   </section>

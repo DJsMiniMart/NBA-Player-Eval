@@ -19,9 +19,71 @@ const sg = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + v.toFix
 async function getJSON(p){ try{ const r = await fetch(p + "?t=" + Date.now()); return r.ok ? await r.json() : null; }catch(_){ return null; } }
 
 let LEAGUE = null, PLAYERS = null, PLOGS = null, IDS = new Map(), REC = {};
-const T = {games:"all", loc:"all", opp:"all", res:"all", conf:"all", mode:"pg", sort:"pe", dir:-1};
+/* filters: every game-level filter works for teams and players; the last few are players only */
+const FDEF = {games:"all", loc:"all", opp:"all", res:"all", when:"all", from:"", to:"", rest:"all", margin:"all", after:"all", role:"all", mins:"0", pos:"all", age:"all"};
+const GAMEK = ["games", "loc", "opp", "res", "when", "from", "to", "rest", "margin", "after", "role", "mins"], PLAYERK = ["pos", "age"];
+const T = Object.assign({}, FDEF, {conf:"all", mode:"pg", sort:"pe", dir:-1});
 const L = {mode:"pg"};
-const P = {q:"", team:"", qual:true, mode:"pg", sort:"pe", dir:-1, games:"all", loc:"all", opp:"all", res:"all", role:"all"};
+const P = Object.assign({}, FDEF, {q:"", team:"", qual:true, mode:"pg", sort:"pe", dir:-1});
+const DIV = {Atlantic: "BOS BKN NYK PHI TOR", Central: "CHI CLE DET IND MIL", Southeast: "ATL CHA MIA ORL WAS", Northwest: "DEN MIN OKC POR UTA", Pacific: "GSW LAC LAL PHX SAC", Southwest: "DAL HOU MEM NOP SAS"};
+let CTX = {}, TOP = {}, ASB = null, ST = new Map(), ROOK = new Set();
+/* every team-game's situation: date, opponent, rest, finish, overtime, last game's result, and whether the
+   opponent was a top-10 offense or defense going into that day */
+function context(){
+  CTX = {}; TOP = {};
+  const games = ((LEAGUE && LEAGUE.games) || []).slice().sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0), by = {};
+  games.forEach(g => [[g[2], g[3], g[4], g[5]], [g[3], g[2], g[5], g[4]]].forEach(([c, o, me, them]) => (by[c] = by[c] || []).push({gid: g[0], d: g[1], opp: o, won: me[0] > them[0], margin: Math.abs(me[0] - them[0]), ot: (g[6] || 48) > 48})));
+  Object.entries(by).forEach(([c, L]) => L.forEach((x, i) => { const pv = L[i - 1]; x.rest = pv ? Math.round((new Date(x.d + "T12:00:00") - new Date(pv.d + "T12:00:00")) / 864e5) - 1 : null; x.after = pv ? (pv.won ? "w" : "l") : null; CTX[x.gid + ":" + c] = x; }));
+  const acc = {}; let day = null;
+  const rank = () => { const R = Object.entries(acc).filter(([, a]) => a.n >= 5).map(([c, a]) => ({c, o: a.pf / a.ps * 100, d: a.pa / a.ps * 100}));
+    return {o: new Set(R.slice().sort((a, b) => b.o - a.o).slice(0, 10).map(x => x.c)), d: new Set(R.slice().sort((a, b) => a.d - b.d).slice(0, 10).map(x => x.c))}; };
+  games.forEach(g => { if(g[1] !== day){ day = g[1]; TOP[day] = rank(); }
+    const ps = (poss(g[4]) + poss(g[5])) / 2; [[g[2], g[4], g[5]], [g[3], g[5], g[4]]].forEach(([c, me, them]) => { const a = acc[c] = acc[c] || {n: 0, pf: 0, pa: 0, ps: 0}; a.n++; a.pf += me[0]; a.pa += them[0]; a.ps += ps; }); });
+}
+const oppOk2 = (f, c, d) => { if(f === "all") return true; if(f === "topD" || f === "topO"){ const t = TOP[d]; return !!t && t[f === "topD" ? "d" : "o"].has(c); }
+  if(f.startsWith("div:")) return DIV[f.slice(4)].split(" ").includes(c); if(f.startsWith("team:")) return c === f.slice(5); return oppOk(f, c); };
+function gameOk(F, x, home, won){
+  if(F.loc !== "all" && (F.loc === "home") !== home) return false;
+  if(F.res !== "all" && (F.res === "w") !== won) return false;
+  if(!x) return F.opp === "all" && F.when === "all" && F.rest === "all" && F.margin === "all" && F.after === "all";
+  if(!oppOk2(F.opp, x.opp, x.d)) return false;
+  if(F.when === "pre" && !(ASB && x.d < ASB)) return false;
+  if(F.when === "post" && !(ASB && x.d >= ASB)) return false;
+  if(F.when === "custom" && ((F.from && x.d < F.from) || (F.to && x.d > F.to))) return false;
+  if(/^\d{4}-\d\d$/.test(F.when) && x.d.slice(0, 7) !== F.when) return false;
+  if(F.rest !== "all" && !(x.rest != null && (F.rest === "b2b" ? x.rest === 0 : F.rest === "1" ? x.rest === 1 : x.rest >= 2))) return false;
+  if(F.margin === "close" && x.margin > 5) return false;
+  if(F.margin === "blow" && x.margin < 15) return false;
+  if(F.margin === "ot" && !x.ot) return false;
+  if(F.after !== "all" && x.after !== F.after) return false;
+  return true;
+}
+/* position and age come from the season stat file (positions are that season's, e.g. PG; rookies from the rookie list) */
+function playerOk(F, name){
+  if(F.pos === "all" && F.age === "all") return true;
+  const s = ST.get(IDS.get(fold(name))); if(!s) return false;
+  const pos = String(s.pos || ""), has = t => pos.split("-").includes(t);
+  const P2 = {G: has("PG") || has("SG") || has("G"), F: has("SF") || has("PF") || has("F"), C: has("C"), PG: has("PG"), SG: has("SG"), SF: has("SF"), PF: has("PF"), W: has("SG") || has("SF"), B: has("PF") || has("C")};
+  if(F.pos !== "all" && !P2[F.pos]) return false;
+  if(F.age === "rookie" && !ROOK.has(s.id)) return false;
+  if(F.age === "u23" && !(s.age <= 23)) return false;
+  if(F.age === "24" && !(s.age >= 24 && s.age <= 29)) return false;
+  if(F.age === "30" && !(s.age >= 30)) return false;
+  return true;
+}
+/* a plain-English line for what's filtered */
+function describe(F, isP){
+  const opp = F.opp === "good" ? "vs .500 or better teams" : F.opp === "bad" ? "vs teams below .500" : F.opp === "topD" ? "vs top-10 defenses (at the time)" : F.opp === "topO" ? "vs top-10 offenses (at the time)"
+    : F.opp.startsWith("div:") ? `vs the ${F.opp.slice(4)} Division` : F.opp.startsWith("team:") ? `vs the ${(TEAMS[F.opp.slice(5)] || {}).n || F.opp.slice(5)}` : F.opp !== "all" ? `vs the ${F.opp}` : "";
+  const when = F.when === "pre" ? "before the All-Star break" : F.when === "post" ? "after the All-Star break" : F.when === "custom" ? [F.from && `from ${F.from}`, F.to && `to ${F.to}`].filter(Boolean).join(" ")
+    : F.when !== "all" ? new Date(F.when + "-15T12:00:00").toLocaleDateString("en-US", {month: "long", year: "numeric"}) : "";
+  return [F.games !== "all" ? `last ${F.games} games` : "", F.loc !== "all" ? `${F.loc} games` : "", opp, F.res === "w" ? "wins" : F.res === "l" ? "losses" : "", when,
+    F.rest === "b2b" ? "2nd night of back-to-backs" : F.rest === "1" ? "on 1 day of rest" : F.rest === "2" ? "on 2+ days of rest" : "",
+    F.margin === "close" ? "games decided by 5 or less" : F.margin === "blow" ? "blowouts (15+)" : F.margin === "ot" ? "overtime games" : "", F.after === "w" ? "after a win" : F.after === "l" ? "after a loss" : "",
+    isP && F.role === "start" ? "games he started" : isP && F.role === "bench" ? "games off the bench" : "", isP && F.mins !== "0" ? `games with ${F.mins}+ minutes` : "",
+    isP && F.pos !== "all" ? {G: "guards", F: "forwards", C: "centers", PG: "point guards", SG: "shooting guards", SF: "small forwards", PF: "power forwards", W: "wings", B: "bigs"}[F.pos] : "",
+    isP && F.age !== "all" ? {rookie: "rookies", u23: "age 23 or younger", "24": "age 24 to 29", "30": "age 30 or older"}[F.age] : ""].filter(Boolean);
+}
 /* each team's record so far, for "against .500 or better / below .500 teams" */
 function records(){
   REC = {}; (LEAGUE ? LEAGUE.games : []).forEach(g => { const hw = g[4][0] > g[5][0]; [[g[2], hw], [g[3], !hw]].forEach(([c, w]) => { const r = REC[c] = REC[c] || [0, 0]; r[w ? 0 : 1]++; }); });
@@ -35,10 +97,10 @@ function teamRows(){
   const by = {};
   Object.keys(TEAMS).forEach(c => by[c] = []);
   (LEAGUE ? LEAGUE.games : []).forEach(g => {
-    [[g[2], g[4], g[5], true, g[3]], [g[3], g[5], g[4], false, g[2]]].forEach(([c, me, them, home, opp]) => { if(by[c]) by[c].push({me, them, home, opp, min:g[6] || 48, clutch: !!g[7]}); });
+    [[g[2], g[4], g[5], true, g[3]], [g[3], g[5], g[4], false, g[2]]].forEach(([c, me, them, home, opp]) => { if(by[c]) by[c].push({gid: g[0], d: g[1], me, them, home, opp, min:g[6] || 48, clutch: !!g[7]}); });
   });
   return Object.entries(by).filter(([c]) => T.conf === "all" || (T.conf === "East") === EAST.includes(c)).map(([c, list]) => {
-    let games = list.filter(g => (T.loc === "all" || (T.loc === "home") === g.home) && oppOk(T.opp, g.opp) && (T.res === "all" || (T.res === "w") === (g.me[0] > g.them[0])));
+    let games = list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).filter(g => gameOk(T, CTX[g.gid + ":" + c], g.home, g.me[0] > g.them[0]));
     if(T.games !== "all") games = games.slice(-(+T.games));
     const n = games.length;
     const t = COLS.map(() => 0), o = COLS.map(() => 0);
@@ -80,7 +142,14 @@ const TCOLS = [
   ["paint","Paint",n1,1,"Points in the paint"],["fast","Fast break",n1,1],["second","2nd chance",n1,1],["offTov","Pts off TOV",n1,1],["bench","Bench",n1,1,"Bench points"],
 ];
 const RATES = ["ortg","drtg","net","pace","tovp"];
+function moreCount(x, F, isP){   // how many of the "More filters" are on, shown on the summary
+  const ks = ["when", "rest", "margin", "after"].concat(isP ? ["mins", "pos", "age"] : []), n = ks.filter(k => F[k] !== FDEF[k]).length;
+  $(x + "Count").textContent = n || ""; if(n) $(x + "More").open = true;
+}
 function drawTeams(){
+  const fl = describe(T, false), anyT = GAMEK.some(k => T[k] !== FDEF[k]);
+  $('tReset').hidden = !anyT; moreCount("t", T, false);
+  $('tFilterNote').hidden = !anyT; if(anyT) $('tFilterNote').textContent = `Showing ${fl.join(", ")}. Teams with no games that match are left out.${/500/.test(T.opp) ? " Records for .500 are each team's record today." : ""}`;
   if(!LEAGUE || !LEAGUE.games.length){ $('teamTable').innerHTML = `<div class="empty">No games yet this season.</div>`; return; }
   const rows = teamRows().filter(r => r.n);
   const col = TCOLS.find(c => c[0] === T.sort) || TCOLS[7];
@@ -107,13 +176,13 @@ function drawTeams(){
 const PC = Object.fromEntries(["id","name","team","g","gs","min","pts","ast","dreb","oreb","stl","blk","tov","fgm","fga","fg3m","fg3a","ftm","fta","pm","dd","td","high",
   "c_sec","c_pts","c_ast","c_reb","c_stl","c_blk","c_tov","c_fgm","c_fga","c_fg3m","c_fg3a","c_ftm","c_fta","c_pm"].map((c,i) => [c, i]));
 /* the All players filters: rebuild each player's totals from just the games that match */
-const pFiltered = () => ["games", "loc", "opp", "res", "role"].some(k => P[k] !== "all");
+const pFiltered = () => GAMEK.some(k => P[k] !== FDEF[k]);
 function filteredRows(){
   if(!PLOGS) return [];
   const G = PLOGS.games, out = [];
   Object.entries(PLOGS.players).forEach(([pid, [name, logs]]) => {
-    let L = logs.filter(x => { const g = G[x[0]], home = x[1] === 1, me = home ? g[2] : g[3], opp = home ? g[3] : g[2], won = home ? g[4] > g[5] : g[5] > g[4];
-      return (P.loc === "all" || (P.loc === "home") === home) && oppOk(P.opp, opp) && (P.res === "all" || (P.res === "w") === won) && (P.role === "all" || (P.role === "start") === (x[2] === 1)); });
+    let L = logs.filter(x => { const g = G[x[0]], home = x[1] === 1, me = home ? g[2] : g[3], won = home ? g[4] > g[5] : g[5] > g[4];
+      return gameOk(P, CTX[g[0] + ":" + me], home, won) && (P.role === "all" || (P.role === "start") === (x[2] === 1)) && (+x[3] || 0) >= +P.mins; });
     if(P.games !== "all") L = L.slice(-(+P.games));
     if(!L.length) return;
     const last = L[L.length - 1], g = G[last[0]], team = last[1] === 1 ? g[2] : g[3];
@@ -125,7 +194,8 @@ function filteredRows(){
   return out;
 }
 function players(useFilters){
-  const src = useFilters && pFiltered() ? filteredRows() : ((PLAYERS && PLAYERS.players) || []);
+  let src = useFilters && pFiltered() ? filteredRows() : ((PLAYERS && PLAYERS.players) || []);
+  if(useFilters) src = src.filter(r => playerOk(P, r[PC.name]));
   const most = Math.max(1, ...src.map(r => r[PC.g]));
   const minG = Math.max(1, Math.ceil(most * 0.5)), frac = Math.min(1, most / 82);
   const list = src.map(r => {
@@ -229,7 +299,7 @@ function drawTeamLeaders(){
   const el = $('tleadBody');
   if(!el) return;
   if(!LEAGUE || !LEAGUE.games.length){ el.innerHTML = `<div class="empty">No games yet this season.</div>`; return; }
-  const keep = {...T}; Object.assign(T, {games: "all", loc: "all", opp: "all", res: "all", conf: "all", mode: "pg"});
+  const keep = {...T}; Object.assign(T, FDEF, {conf: "all", mode: "pg"});
   const rows = teamRows().filter(r => r.n);
   Object.assign(T, keep);
   const show = TL.all ? 30 : 10;
@@ -247,13 +317,12 @@ const PCOLS = [["g","GP",n0,0],["gs","GS",n0,0],["min","MIN",n1,1],["pts","PTS",
   ["cmin","Clutch MIN",n1,1],["cpts","Clutch PTS",n1,1],["cfgp","Clutch FG%",pc,1],["cpm","Clutch +/-",sg,1]];
 const CLUTCH_COLS = ["cpe", "cmin", "cpts", "cfgp", "cpm"];
 async function drawPlayers(){
-  const on = pFiltered();
-  $('pReset').hidden = !on;
+  const on = pFiltered(), anyP = on || PLAYERK.some(k => P[k] !== FDEF[k]);
+  $('pReset').hidden = !anyP; moreCount("p", P, true);
   if(on && !PLOGS){ $('playerTable').innerHTML = `<div class="empty">Loading every game…</div>`; PLOGS = await getJSON("data/teams/plogs.json"); if(!PLOGS){ $('playerTable').innerHTML = `<div class="empty">Couldn't load the game-by-game stats. Try again in a minute.</div>`; return; } }
-  const fl = [P.games !== "all" ? `last ${P.games} games` : "", P.loc !== "all" ? `${P.loc} games` : "", P.opp === "good" ? "vs .500 or better teams" : P.opp === "bad" ? "vs teams below .500" : P.opp !== "all" ? `vs the ${P.opp}` : "",
-    P.res === "w" ? "wins" : P.res === "l" ? "losses" : "", P.role === "start" ? "games he started" : P.role === "bench" ? "games off the bench" : ""].filter(Boolean);
+  const fl = describe(P, true);
   const mnote = P.mode === "p36" ? "Per 36 = his numbers for every 36 minutes he plays (minutes stay per game)." : P.mode === "p100" ? "Per 100 poss = his numbers for every 100 possessions his team plays while he's on the floor, estimated from his minutes and his team's pace (minutes stay per game)." : "";
-  $('pFilterNote').hidden = !on && !mnote; $('pFilterNote').textContent = [on ? `Showing ${fl.join(", ")}. Clutch columns are for the whole season only. Records for .500 are each team's record today.` : "", mnote].filter(Boolean).join(" ");
+  $('pFilterNote').hidden = !anyP && !mnote; $('pFilterNote').textContent = [anyP ? `Showing ${fl.join(", ")}.${on ? " Clutch columns are for the whole season only." : ""}${/500/.test(P.opp) ? " Records for .500 are each team's record today." : ""}` : "", mnote].filter(Boolean).join(" ");
   const {list} = players(true);
   const q = fold(P.q);
   let rows = list.filter(p => (!P.qual || p.qual) && (!P.team || p.team === P.team) && (!q || fold(p.name).includes(q)));
@@ -278,19 +347,36 @@ function seg(id, obj, draw){
 }
 async function init(){
   const [lg, pl, st] = await Promise.all([getJSON("data/teams/league.json"), getJSON("data/teams/players.json"), getJSON("data/stats.json")]);
-  LEAGUE = lg; PLAYERS = pl; records();
+  LEAGUE = lg; PLAYERS = pl; records(); context();
+  ((st && st.players) || []).forEach(p => ST.set(p.id, p));
+  getJSON("data/rookies.json").then(r => { ROOK = new Set((r && r.ids) || []); if(P.age === "rookie") drawPlayers(); });
   { const keep = {...T}; Object.assign(T, {games: "all", loc: "all", opp: "all", res: "all", conf: "all", mode: "pg"}); teamRows().forEach(r => { if(r.pace) PACE[r.c] = r.pace; }); Object.assign(T, keep); }
   ((st && st.players) || []).forEach(p => IDS.set(fold(p.name), p.id));
   const games = LEAGUE ? LEAGUE.games.length : 0;
   $('meta').textContent = `${(LEAGUE && LEAGUE.season) || ""} season · ${games} game${games === 1 ? "" : "s"} played` + (LEAGUE && LEAGUE.at ? ` · updated ${new Date(LEAGUE.at).toLocaleString("en-US", {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"})}` : "");
   $('pTeam').innerHTML += Object.keys(TEAMS).sort((a,b) => TEAMS[a].n.localeCompare(TEAMS[b].n)).map(c => `<option value="${c}">${esc(TEAMS[c].n)}</option>`).join("");
-  $('tGames').onchange = e => { T.games = e.target.value; drawTeams(); };
-  $('tLoc').onchange = e => { T.loc = e.target.value; drawTeams(); };
   $('tConf').onchange = e => { T.conf = e.target.value; drawTeams(); };
-  $('tOpp').onchange = e => { T.opp = e.target.value; drawTeams(); };
-  $('tRes').onchange = e => { T.res = e.target.value; drawTeams(); };
-  [["pGames", "games"], ["pLoc", "loc"], ["pOpp", "opp"], ["pRes", "res"], ["pRole", "role"]].forEach(([id, k]) => $(id).onchange = e => { P[k] = e.target.value; drawPlayers(); });
-  $('pReset').onclick = () => { ["games", "loc", "opp", "res", "role"].forEach(k => P[k] = "all"); ["pGames", "pLoc", "pOpp", "pRes", "pRole"].forEach(id => $(id).value = "all"); drawPlayers(); };
+  // the Against and When menus, filled in from the teams and the season's months (the All-Star break comes from the schedule)
+  const sched = await getJSON("data/schedule.json");
+  { const ds = [...new Set(((sched && sched.games) || []).map(g => String(g[1]).slice(0, 10)))].sort(); let best = 0;
+    for(let i = 1; i < ds.length; i++){ const m = ds[i].slice(5, 7); if(m !== "02" && m !== "03" && !(m === "01" && ds[i] > ds[i].slice(0, 8) + "25")) continue; const gap = (new Date(ds[i]) - new Date(ds[i - 1])) / 864e5; if(gap > best){ best = gap; ASB = ds[i]; } } }
+  const months = [...new Set(((LEAGUE && LEAGUE.games) || []).map(g => g[1].slice(0, 7)))].sort();
+  const whenOpts = `<option value="all">Whole season</option>${months.map(m => `<option value="${m}">${new Date(m + "-15T12:00:00").toLocaleDateString("en-US", {month: "long"})}</option>`).join("")}<option value="pre">Before the All-Star break</option><option value="post">After the All-Star break</option><option value="custom">Pick dates…</option>`;
+  const teamsByName = Object.keys(TEAMS).sort((a, b) => TEAMS[a].n.localeCompare(TEAMS[b].n));
+  const oppOpts = `<option value="all">Everyone</option><optgroup label="By record"><option value="good">.500 or better teams</option><option value="bad">Below .500 teams</option></optgroup>
+    <optgroup label="By strength (at the time of the game)"><option value="topD">Top-10 defenses</option><option value="topO">Top-10 offenses</option></optgroup>
+    <optgroup label="Conference"><option value="East">East teams</option><option value="West">West teams</option></optgroup>
+    <optgroup label="Division">${Object.keys(DIV).map(d => `<option value="div:${d}">${d}</option>`).join("")}</optgroup>
+    <optgroup label="Team">${teamsByName.map(c => `<option value="team:${c}">${esc(TEAMS[c].n)}</option>`).join("")}</optgroup>`;
+  ["t", "p"].forEach(x => { $(x + "When").innerHTML = whenOpts; $(x + "Opp").innerHTML = oppOpts; });
+  const wire = (x, F, draw) => {
+    [["Games", "games"], ["Loc", "loc"], ["Opp", "opp"], ["Res", "res"], ["When", "when"], ["From", "from"], ["To", "to"], ["Rest", "rest"], ["Margin", "margin"], ["After", "after"], ["Role", "role"], ["Mins", "mins"], ["Pos", "pos"], ["Age", "age"]]
+      .forEach(([id, k]) => { const el = $(x + id); if(el) el.onchange = e => { F[k] = e.target.value; if(k === "when") $(x + "Dates").hidden = F.when !== "custom"; draw(); }; });
+    $(x + "Reset").onclick = () => { Object.keys(FDEF).forEach(k => { F[k] = FDEF[k]; }); [["Games", "games"], ["Loc", "loc"], ["Opp", "opp"], ["Res", "res"], ["When", "when"], ["From", "from"], ["To", "to"], ["Rest", "rest"], ["Margin", "margin"], ["After", "after"], ["Role", "role"], ["Mins", "mins"], ["Pos", "pos"], ["Age", "age"]].forEach(([id, k]) => { const el = $(x + id); if(el) el.value = FDEF[k]; }); $(x + "Dates").hidden = true; draw(); };
+  };
+  wire("t", T, drawTeams); wire("p", P, drawPlayers);
+  // keep each filter's label with its menu (so they wrap as pairs on phones)
+  document.querySelectorAll(".ctl label[for]").forEach(l => { const el = $(l.htmlFor); if(!el || el.tagName !== "SELECT" || l.parentElement.classList.contains("fi")) return; const w = document.createElement("span"); w.className = "fi"; l.before(w); w.append(l, el); if(el.id.endsWith("When")){ const d = $(el.id.replace("When", "Dates")); if(d) w.after(d); } });
   seg('tMode', T, drawTeams); seg('lMode', L, drawLeaders); seg('pMode', P, drawPlayers);
   document.querySelectorAll('#tlShow button').forEach(b => b.onclick = () => { TL.all = b.dataset.m === "all"; document.querySelectorAll('#tlShow button').forEach(x => x.classList.toggle("on", x === b)); drawTeamLeaders(); });
   $('pQ').oninput = e => { P.q = e.target.value; drawPlayers(); };
