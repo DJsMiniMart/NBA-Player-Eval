@@ -14,8 +14,13 @@ Writes data/college.json:
              with strength of schedule and wins over top-50 teams; it drives the Bubble Watch
   bubble:    a projected 76-team NCAA field: auto bids, last in, first out
   tourney:   NCAA tournament games, in March and early April only (March Madness mode)
+  showcase:  the 5 biggest games of the coming Saturday, for college pick'em in The Game
+  recruits:  the incoming high school class (ESPN's recruit database): rank, grade, stars, commitment; our class rankings
+  portal:    transfer portal tracker: top players who have changed schools (April to October)
+  nbaclass:  the latest NBA draft class: college, pick, team and NBA numbers (from the site's own data files)
   teams:     ESPN id -> name, short name, logo, color, conference (every Division I team, for the team picker)
 
+data/college_portal.json remembers each top player's school for the portal tracker.
 data/college_season.json keeps every Division I game this season (one scoreboard per day, fetched once) for the ratings.
 
 Run by the daily update (GitHub Actions). Local testing: python college.py --samples DIR reads saved responses
@@ -110,11 +115,14 @@ def game_of(e):
     if "home" not in sides or "away" not in sides:
         return None
     tv = ", ".join(n for b in c.get("broadcasts") or [] for n in b.get("names") or [])
-    odds = ((c.get("odds") or [{}])[0] or {}).get("details") or ""
+    O = (c.get("odds") or [{}])[0] or {}
+    odds = O.get("details") or ""
+    ml = lambda side: num(((O.get(f"{side}TeamOdds") or {}).get("moneyLine")))
     note = next((n.get("headline") for n in c.get("notes") or [] if n.get("headline")), "")
     return {"id": str(e.get("id")), "date": e.get("date"), "state": st.get("state"), "status": st.get("shortDetail") or "",
             "home": sides["home"], "away": sides["away"], "neutral": bool(c.get("neutralSite")), "conf": bool(c.get("conferenceCompetition")),
-            "venue": ((c.get("venue") or {}).get("fullName") or ""), "tv": tv, "odds": odds, "note": note}
+            "venue": ((c.get("venue") or {}).get("fullName") or ""), "tv": tv, "odds": odds, "note": note,
+            "spread": num(O.get("spread")), "ou": num(O.get("overUnder")), "mlHome": ml("home"), "mlAway": ml("away")}
 
 
 def games(today, prospect_teams):
@@ -142,6 +150,16 @@ def games(today, prospect_teams):
     protv = sorted([g for g in upcoming if any(s["team"] in prospect_teams for s in (g["home"], g["away"]))], key=lambda g: g["date"])
     upcoming.sort(key=lambda g: (-g["heat"], g["date"]))
     return results, upcoming, protv
+
+
+def showcase(upcoming, today):
+    """College pick'em: the 5 biggest games of the next Saturday (or today, if it's Saturday)."""
+    sat = today + dt.timedelta(days=(5 - today.weekday()) % 7)
+    day = lambda g: dt.datetime.fromisoformat(g["date"].replace("Z", "+00:00")).astimezone(CENTRAL).date()
+    games = [g for g in upcoming if day(g) == sat and g["state"] == "pre"]
+    with_line = [g for g in games if g.get("spread") is not None]
+    pick = sorted(with_line or games, key=lambda g: (-g["heat"], g["date"]))[:5]
+    return {"date": sat.isoformat(), "games": sorted(pick, key=lambda g: g["date"])} if pick else None
 
 
 def prospects(team_list):
@@ -400,6 +418,127 @@ def tourney(today):
     return {"games": out} if out else None
 
 
+CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball"
+
+
+def class_year(today):
+    """The high school class heading to college next: the 2027 class during 2026-27, switching over each June."""
+    return today.year + 1 if today.month >= 6 else today.year
+
+
+def recruits(today, prev):
+    """The incoming recruiting class from ESPN's recruit database (rank, grade, commitment), once a day,
+    and our class rankings by school."""
+    year = class_year(today)
+    if prev and prev.get("fetched") == today.isoformat() and prev.get("year") == year and not SAMPLES:
+        return prev
+    idx = get(f"{CORE}/seasons/{year}/recruits?limit=1000", "recruits_index") or {}
+    out = []
+    for k, it in enumerate(idx.get("items") or []):
+        ref = it.get("$ref") or ""
+        r = get(ref, f"recruit_{k}") if ref else None
+        if not r:
+            continue
+        a = r.get("athlete") or {}
+        att = {x.get("name"): x.get("value") for x in r.get("attributes") or []}
+        school = next((x for x in r.get("schools") or [] if ((x.get("status") or {}).get("description") or "") in ("Verbal", "Signed", "Enrolled")), None)
+        tid = re.search(r"/teams/(\d+)", ((school or {}).get("team") or {}).get("$ref") or "")
+        ht = a.get("height")
+        home = a.get("hometown") or {}
+        out.append({"id": str(a.get("id") or ""), "name": a.get("displayName") or "", "pos": ((a.get("position") or {}).get("abbreviation") or ""),
+                    "ht": f"{int(ht) // 12}'{int(ht) % 12}" if ht else "", "from": ", ".join(x for x in (home.get("city"), home.get("stateAbbreviation") or home.get("country")) if x),
+                    "hs": ((a.get("highSchool") or {}).get("name") or ""), "rank": int(att["rank"]) if att.get("rank") else None, "grade": r.get("grade"),
+                    "stars": 5 if (r.get("grade") or 0) >= 90 else 4 if (r.get("grade") or 0) >= 80 else 3 if (r.get("grade") or 0) >= 70 else 2,
+                    "status": ((school or {}).get("status") or {}).get("description") or "Uncommitted", "team": tid.group(1) if tid else None,
+                    "finalists": len(r.get("schools") or [])})
+    if not out:
+        return prev
+    # class rankings: a recruit is worth more the higher his grade (a 95 five-star ~ 8 times a 78 three-star)
+    worth = lambda x: max(0.0, (x["grade"] or 70) - 70) ** 2 / 10
+    by = {}
+    for x in out:
+        if x["team"]:
+            c = by.setdefault(x["team"], {"team": x["team"], "n": 0, "pts": 0.0, "five": 0, "four": 0, "best": None})
+            c["n"] += 1
+            c["pts"] += worth(x)
+            c["five"] += x["stars"] == 5
+            c["four"] += x["stars"] == 4
+            if x["rank"] and (not c["best"] or x["rank"] < c["best"]["rank"]):
+                c["best"] = {"name": x["name"], "rank": x["rank"]}
+    classes = sorted(by.values(), key=lambda c: -c["pts"])[:40]
+    for c in classes:
+        c["pts"] = round(c["pts"], 1)
+    ranked = sorted([x for x in out if x["rank"]], key=lambda x: x["rank"])
+    return {"year": year, "fetched": today.isoformat(), "total": len(out), "committed": sum(1 for x in out if x["team"]),
+            "players": ranked[:150], "classes": classes}
+
+
+PORTAL_FILE = os.path.join(DATA, "college_portal.json")
+
+
+def portal(today, pool, R):
+    """Transfer portal tracker. During the season it remembers every tracked player's school; from April to October it
+    checks each one's ESPN record once a day and lists the ones who have moved to a new school."""
+    try:
+        P = json.load(open(PORTAL_FILE, encoding="utf-8"))
+    except (OSError, ValueError):
+        P = {}
+    season = today.year if today.month >= 8 else today.year - 1   # the season that just ended / is running (2026 = 2026-27)
+    window = 4 <= today.month <= 10 and not (today.month == 4 and today.day < 6)
+    if not window:
+        if P.get("season") != season:
+            P = {"season": season, "base": {}, "moves": {}, "checked": None}
+        for r in pool:   # keep the latest school and numbers of the best players
+            if r["team"] in R and (r.get("min") or 0) >= 15:
+                P["base"][r["id"]] = {"name": r["name"], "team": r["team"], "pos": r.get("pos"), "pts": r.get("pts"), "reb": r.get("reb"), "ast": r.get("ast"),
+                                      "pulse": round(prod(r) / r["min"], 2) if r.get("min") else None, "gp": r.get("gp")}
+    elif P.get("base") and P.get("checked") != today.isoformat():
+        nxt = season + 1   # ESPN lists next season's team on the player's record once he moves
+        order = sorted(P["base"].items(), key=lambda kv: -((kv[1].get("pts") or 0) + 2 * (kv[1].get("ast") or 0) + (kv[1].get("reb") or 0)))
+        for aid, b in order[:300]:
+            if aid in P["moves"]:
+                continue
+            a = get(f"{CORE}/athletes/{aid}", f"core_{aid}") or {}
+            m = re.search(r"/seasons/(\d+)/teams/(\d+)", ((a.get("team") or {}).get("$ref") or ""))
+            if m and int(m.group(1)) >= nxt and m.group(2) != b["team"]:
+                P["moves"][aid] = dict(b, to=m.group(2), seen=today.isoformat())
+        P["checked"] = today.isoformat()
+    if not SAMPLES:
+        with open(PORTAL_FILE, "w", encoding="utf-8") as f:
+            json.dump(P, f, separators=(",", ":"))
+    moves = sorted(({"id": k, **v} for k, v in (P.get("moves") or {}).items()), key=lambda x: -((x.get("pts") or 0)))
+    return {"active": window, "tracked": len(P.get("base") or {}), "checked": P.get("checked"), "moves": moves[:150]}
+
+
+NBA_CODE = {"BRK": "BKN", "CHO": "CHA", "PHO": "PHX"}
+
+
+def nba_class():
+    """The latest NBA draft class (from the site's own draft, bio and stats files): where each pick played in college
+    and how he's doing in the NBA."""
+    try:
+        drafts = json.load(open(os.path.join(DATA, "drafts.json"), encoding="utf-8")).get("players") or {}
+        bios = json.load(open(os.path.join(DATA, "bios.json"), encoding="utf-8")).get("players") or {}
+        stats = {p["id"]: p for p in (json.load(open(os.path.join(DATA, "stats.json"), encoding="utf-8")).get("players") or [])}
+    except (OSError, ValueError):
+        return None
+    year = max((v.get("year") or 0 for v in drafts.values()), default=0)
+    if not year:
+        return None
+    out = []
+    for pid, d in drafts.items():
+        if d.get("year") != year:
+            continue
+        b, st = bios.get(pid) or {}, stats.get(pid)
+        g = (st or {}).get("g") or 0
+        per = lambda k: round(st[k] / g, 1) if st and g else None
+        out.append({"id": pid, "name": b.get("name") or (st or {}).get("name") or pid, "pick": d.get("pick"), "round": d.get("round"),
+                    "team": NBA_CODE.get(d.get("team"), d.get("team")), "now": (st or {}).get("team"), "college": b.get("college") or "",
+                    "g": g, "min": per("mp"), "pts": per("pts"), "reb": per("trb"), "ast": per("ast"), "pulse": round(st["value"], 2) if st and st.get("value") is not None and g else None})
+    out.sort(key=lambda x: x["pick"] or 99)
+    return {"year": year, "picks": out}
+
+
 def main():
     now = dt.datetime.now(CENTRAL)
     today = (now - dt.timedelta(hours=4)).date()   # before 4am counts as the night before
@@ -421,7 +560,8 @@ def main():
     out = {"updatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "today": today.isoformat(),
            "polls": P, "results": results[:40], "upcoming": upcoming[:40], "protv": protv[:60], "prospects": pros,
            "best": best, "players": pool, "confs": confs, "ratings": R, "bubble": bubble(confs, R, P) if R else None,
-           "tourney": tourney(today), "teams": TEAMS}
+           "tourney": tourney(today), "showcase": showcase(upcoming, today), "recruits": recruits(today, prev.get("recruits")),
+           "portal": portal(today, pool, R), "nbaclass": nba_class(), "teams": TEAMS}
     if not P and not results and not upcoming:
         print("College: nothing came back from ESPN; keeping the old file")
         return
