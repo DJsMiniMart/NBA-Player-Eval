@@ -40,20 +40,20 @@ window.teamBadge = function(key){
   return badgeCache[code] = "data:image/svg+xml," + encodeURIComponent(svg);
 };
 const PAGES = [
-  {label:"The Morning Press", sub:"Last night in the NBA, every morning",          href:"index.html",          match:p => /index\.html$|\/$|matchup\.html$/.test(p.path)},
-  {label:"The Pulse Board", sub:"Leaderboard, Pulse$, rookie report",          href:"pe.html#/",           match:p => /pe\.html$/.test(p.path) && !/^#\/(players|player|compare)/.test(p.hash)},
-  {label:"The Locker Room", sub:"Every player, by team",          href:"pe.html#/players",    match:p => /pe\.html$/.test(p.path) && /^#\/(players|player|compare)/.test(p.hash)},
-  {label:"The Game", sub:"Your favorite players, 2K-style cards and the card game", href:"rotation.html", match:p => /rotation\.html$/.test(p.path)},
+  {label:"The Overnight Readout", sub:"Last night in the NBA, every morning",          href:"index.html",          match:p => /index\.html$|\/$|matchup\.html$/.test(p.path)},
+  {label:"The Vital Signs", sub:"Leaderboard, Pulse$, rookie report",          href:"pe.html#/",           match:p => /pe\.html$/.test(p.path) && !/^#\/(players|player|compare)/.test(p.hash)},
+  {label:"The Player Database", sub:"Every player, by team",          href:"pe.html#/players",    match:p => /pe\.html$/.test(p.path) && /^#\/(players|player|compare)/.test(p.hash)},
+  {label:"The Holo Vault", sub:"Your favorite players, 2K-style cards and the card game", href:"rotation.html", match:p => /rotation\.html$/.test(p.path)},
   {label:"The Stat Lab", sub:"Team stats and league leaders",  href:"stats.html",          match:p => /stats\.html$/.test(p.path)},
-  {label:"Ask the Geek", sub:"Ask stat questions in plain English",  href:"ask.html",          match:p => /ask\.html$/.test(p.path)},
-  {label:"Franchise Files", sub:"Every team: stats, lineups, cap, picks, history",     href:"team.html",           match:p => /team\.html$/.test(p.path)},
-  {label:"Trade Machine", sub:"Test a trade against the CBA",   href:"trade.html",          match:p => /trade\.html$/.test(p.path)},
-  {label:"Draft Board",     sub:"2027 big board, mock drafts, lottery order", href:"draft.html", match:p => /draft\.html$/.test(p.path)},
+  {label:"The Oracle", sub:"Ask stat questions in plain English",  href:"ask.html",          match:p => /ask\.html$/.test(p.path)},
+  {label:"The Dossiers", sub:"Every team: stats, lineups, cap, picks, history",     href:"team.html",           match:p => /team\.html$/.test(p.path)},
+  {label:"The Transporter", sub:"Test a trade against the CBA",   href:"trade.html",          match:p => /trade\.html$/.test(p.path)},
+  {label:"The Incubator",     sub:"2027 big board, mock drafts, lottery order", href:"draft.html", match:p => /draft\.html$/.test(p.path)},
   {label:"The Test Tube",   sub:"College hoops: Top 25, big games, future picks", href:"college.html", match:p => /college\.html$/.test(p.path)},
-  {label:"Playoff Picture", sub:"Bracket, play-in and the 2027 lottery", href:"playoffs.html", match:p => /playoffs\.html$/.test(p.path)},
-  {label:"NBA History",     sub:"Champions, MVPs, Coach of the Year, All-NBA", href:"history.html", match:p => /history\.html$/.test(p.path)},
-  {label:"My Picks",        sub:"Make your own picks, track your record vs Pulse and Vegas", href:"picks.html", match:p => /picks\.html$/.test(p.path)},
-  {label:"About Pulse",     sub:"What Pulse measures and how it's tested", href:"about.html",  match:p => /about\.html$/.test(p.path)},
+  {label:"The Simulation", sub:"Bracket, play-in and the 2027 lottery", href:"playoffs.html", match:p => /playoffs\.html$/.test(p.path)},
+  {label:"The Fossil Record",     sub:"Champions, MVPs, Coach of the Year, All-NBA", href:"history.html", match:p => /history\.html$/.test(p.path)},
+  {label:"The Hypothesis",        sub:"Make your own picks, track your record vs Pulse and Vegas", href:"picks.html", match:p => /picks\.html$/.test(p.path)},
+  {label:"Show Your Work",     sub:"What Pulse measures and how it's tested", href:"about.html",  match:p => /about\.html$/.test(p.path)},
 ];
 /* [code, NBA logo id, name] for the team grid in the menu */
 const TEAM_LIST = [["ATL",1610612737,"Hawks"],["BOS",1610612738,"Celtics"],["BKN",1610612751,"Nets"],["CHA",1610612766,"Hornets"],
@@ -182,7 +182,7 @@ function build(){
         <a role="menuitem" href="#" id="sitenavMine" class="myteam" hidden></a>
         ${PAGES.map((p,i) => `<a role="menuitem" href="${p.href}" data-i="${i}"${p.href === "picks.html" ? ' class="bet"' : ""}><b>${p.label}</b><small>${p.sub}</small></a>`).join("")}
         <a role="menuitem" href="#" id="sitenavApp" hidden><b>📲 Get the app</b><small>Add Full Court Geek Press to your home screen</small></a>
-        <div class="sitenav-teams"><small>Franchise Files</small><div class="sitenav-grid">
+        <div class="sitenav-teams"><small>The Dossiers</small><div class="sitenav-grid">
           ${TEAM_LIST.map(([c,id,n]) => `<a role="menuitem" href="team.html#${c}" data-team="${c}" title="${n}" aria-label="${n}"><img src="${teamBadge(c)}" alt="" loading="lazy" onerror="this.replaceWith('${c}')"></a>`).join("")}
         </div></div>
         <div class="sitenav-set"><small>Settings</small>
@@ -234,7 +234,7 @@ function paintMine(){
   const c = Prefs.myTeam(), a = document.getElementById("sitenavMine"); if(!a) return;
   const t = TEAM_LIST.find(x => x[0] === c);
   a.hidden = !t;
-  if(t){ a.href = `team.html#${c}`; a.innerHTML = `<img src="${teamBadge(c)}" alt=""><span><b>My team: ${t[2]}</b><small>Franchise Files for your team</small></span>`; }
+  if(t){ a.href = `team.html#${c}`; a.innerHTML = `<img src="${teamBadge(c)}" alt=""><span><b>My team: ${t[2]}</b><small>The Dossiers for your team</small></span>`; }
   document.querySelectorAll("#sitenavList .sitenav-grid a").forEach(x => x.classList.toggle("mine", x.dataset.team === c));
 }
 function toast(msg){
@@ -276,7 +276,7 @@ async function share(){
   m.querySelectorAll("a").forEach(a => a.addEventListener("click", () => m.remove()));
   setTimeout(() => document.addEventListener("click", function off(e){ if(!m.contains(e.target)){ m.remove(); document.removeEventListener("click", off); } }), 0);
 }
-/* ---------- sync code: move My team, The Rotation, My Picks and settings to another device (no account) ----------
+/* ---------- sync code: move My team, The Rotation, The Hypothesis and settings to another device (no account) ----------
    Everything lives in this browser's storage; the code is that data packed into text (compressed when the browser can).
    A link with #sync=<code> on any page offers to load it. */
 const SYNC_KEYS = k => /^(fcgp|tk\.|pp\.|dr\.|po\.|hist\.|home\.|team$|pickedSeason$)/.test(k);
@@ -302,7 +302,7 @@ function describe(d){
   const team = d["fcgp.myteam"], t = team && TEAM_LIST.find(x => x[0] === team);
   if(t) out.push(`My team: <b>${t[2]}</b>`);
   try{ const r = JSON.parse(d["fcgp.rotation"] || "[]"); if(r.length) out.push(`Your Rotation: <b>${r.length} player${r.length === 1 ? "" : "s"}</b>`); }catch(_){}
-  try{ const p = JSON.parse(d["fcgp-mypicks-v1"] || "{}"); const n = Object.keys((p && p.picks) || {}).length; if(n) out.push(`My Picks: <b>${n} game${n === 1 ? "" : "s"}</b> picked`); }catch(_){}
+  try{ const p = JSON.parse(d["fcgp-mypicks-v1"] || "{}"); const n = Object.keys((p && p.picks) || {}).length; if(n) out.push(`The Hypothesis: <b>${n} game${n === 1 ? "" : "s"}</b> picked`); }catch(_){}
   if(d["fcgp.nobet"]) out.push("Betting lines hidden");
   return out.length ? out : ["Your page settings"];
 }
@@ -402,7 +402,7 @@ function mark(){
     a.classList.toggle("on", on);
     if(on && !cur) cur = PAGES[+a.dataset.i].label;
   });
-  const c = document.getElementById("sitenavCur"); if(c) c.textContent = cur && cur !== "The Morning Press" ? "· " + cur : "";
+  const c = document.getElementById("sitenavCur"); if(c) c.textContent = cur && cur !== "The Overnight Readout" ? "· " + cur : "";
 }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
@@ -445,7 +445,7 @@ function paint(){
     const m = (el.getAttribute("href") || "").match(/team\.html#([A-Za-z]{3})\b/);
     const code = (m ? m[1] : el.dataset.team || "").toUpperCase();
     const txt = (el.textContent || "").trim();
-    if(!code || txt.length > 40 || /→|page|Trade Machine/i.test(txt)) return;   // only team names and codes, not "Team page →" links
+    if(!code || txt.length > 40 || /→|page|The Transporter/i.test(txt)) return;   // only team names and codes, not "Team page →" links
     const c = teamChip(code);
     if(!c) return;
     const prev = el.previousElementSibling;

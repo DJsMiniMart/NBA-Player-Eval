@@ -10,11 +10,11 @@ const TEAMS = {ATL:"Atlanta Hawks", BOS:"Boston Celtics", BKN:"Brooklyn Nets", C
   NOP:"New Orleans Pelicans", NYK:"New York Knicks", OKC:"Oklahoma City Thunder", ORL:"Orlando Magic", PHI:"Philadelphia 76ers", PHX:"Phoenix Suns",
   POR:"Portland Trail Blazers", SAC:"Sacramento Kings", SAS:"San Antonio Spurs", TOR:"Toronto Raptors", UTA:"Utah Jazz", WAS:"Washington Wizards"};
 const ALIAS = {sixers:"PHI", blazers:"POR", cavs:"CLE", wolves:"MIN", mavs:"DAL", dubs:"GSW", knickerbockers:"NYK", nola:"NOP", okc:"OKC", la:"LAL", lac:"LAC"};
-const PAGES = [["The Morning Press", "index.html", "scores headlines standings home"], ["The Pulse Board", "pe.html#/", "leaderboard pulse rankings award races mvp rookie"],
-  ["The Locker Room", "pe.html#/players", "players rosters contracts salaries"], ["The Stat Lab", "stats.html", "team stats league leaders"],
-  ["Franchise Files", "team.html", "teams cap sheet draft picks lineups"], ["Trade Machine", "trade.html", "trades cba salary"],
-  ["Playoff Picture", "playoffs.html", "bracket play-in lottery standings"], ["Draft Board", "draft.html", "draft prospects mock big board lottery picks"], ["The Game", "rotation.html", "favorite players myteam cards follow"], ["NBA History", "history.html", "champions mvp awards all-nba all-star"],
-  ["My Picks", "picks.html", "bets record spread moneyline over under"], ["About Pulse", "about.html", "formula how it works"]];
+const PAGES = [["The Overnight Readout", "index.html", "scores headlines standings home"], ["The Vital Signs", "pe.html#/", "leaderboard pulse rankings award races mvp rookie"],
+  ["The Player Database", "pe.html#/players", "players rosters contracts salaries"], ["The Stat Lab", "stats.html", "team stats league leaders"],
+  ["The Dossiers", "team.html", "teams cap sheet draft picks lineups"], ["The Transporter", "trade.html", "trades cba salary"],
+  ["The Simulation", "playoffs.html", "bracket play-in lottery standings"], ["The Incubator", "draft.html", "draft prospects mock big board lottery picks"], ["The Holo Vault", "rotation.html", "favorite players myteam cards follow"], ["The Fossil Record", "history.html", "champions mvp awards all-nba all-star"],
+  ["The Hypothesis", "picks.html", "bets record spread moneyline over under"], ["Show Your Work", "about.html", "formula how it works"]];
 const onPE = /pe\.html$/.test(location.pathname);
 let ROWS = null, CUR = null;
 const load = () => ROWS || (ROWS = fetch("data/players/index.json?t=" + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : []).catch(() => []).then(rows => {
@@ -37,7 +37,7 @@ async function find(raw){
   const out = [];
   Object.entries(TEAMS).forEach(([c, n]) => { const k = fold(n), nick = fold(n.split(" ").slice(-1)[0]);
     if(fold(c) === q || ALIAS[q] === c || k.startsWith(q) || nick.startsWith(q) || words.every(w => k.split(" ").some(x => x.startsWith(w))))
-      out.push({kind: "team", s: fold(c) === q || nick === q ? 95 : 70, label: n, sub: "Franchise Files", href: `team.html#${c}`, code: c}); });
+      out.push({kind: "team", s: fold(c) === q || nick === q ? 95 : 70, label: n, sub: "The Dossiers", href: `team.html#${c}`, code: c}); });
   PAGES.forEach(([n, href, kw]) => { const k = fold(n + " " + kw); if(words.every(w => k.split(" ").some(x => x.startsWith(w)))) out.push({kind: "page", s: 50, label: n, sub: "Page", href}); });
   const rows = await load();
   rows.forEach(p => { const s = score(p, q, words); if(s) out.push({kind: "player", s, label: p.name, sub: `${p.active ? `${p.team} · active` : p.team ? "last with " + p.team : "player"} · ${p.from}${p.to !== p.from ? " to " + p.to : ""}`, href: `${onPE ? "" : "pe.html"}#/player/${encodeURIComponent(p.id)}`, code: p.team}); });

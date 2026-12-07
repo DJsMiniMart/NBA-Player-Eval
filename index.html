@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Morning Press · Full Court Geek Press</title>
+<title>The Overnight Readout · Full Court Geek Press</title>
 <meta name="description" content="Full Court Geek Press: last night's NBA scores, box scores, leaders, standings, headlines and transactions, plus Pulse for every player.">
 <meta property="og:title" content="Full Court Geek Press">
 <meta property="og:description" content="Last night in the NBA, every morning: scores, box scores, Pulse leaders, standings, headlines and transactions.">
@@ -291,7 +291,7 @@
 <header class="hero"><div class="wrap hero-in">
   <div class="srch-row" id="searchBox"></div>
   <div>
-    <div class="eyebrow">The Morning Press</div>
+    <div class="eyebrow">The Overnight Readout</div>
     <h1 id="title">Last night in the NBA</h1>
     <div class="date"><button id="prev" aria-label="Previous night">‹</button><span id="night">Loading…</span><button id="next" aria-label="Next night">›</button></div>
   </div>
@@ -733,7 +733,7 @@ function linesHtml(u){
       <div><span>Moneyline</span><b>${esc(u.away)} ${sgnNum(o.mlAway)}</b><small>${esc(u.home)} ${sgnNum(o.mlHome)}</small></div></div>${vegas}${ats}`;
 }
 
-/* ---------- points counter: what your picks for a night pay if everything hits (same scoring as The Game) ---------- */
+/* ---------- points counter: what your picks for a night pay if everything hits (same scoring as The Holo Vault) ---------- */
 function maxPoints(night){
   const P = Object.entries(MyPicks.all()).filter(([, p]) => MyPicks.nightOf(p.t) === night), lk = MyPicks.lockOf(night);
   const line = p => p.type === "ml" ? Math.max(10, Math.round(25 * MyPicks.profit(p.odds, "W"))) : 25;
@@ -749,7 +749,7 @@ function maxPoints(night){
   r.total = r.lines + r.bonus + r.lock + r.pulse + r.props + r.parlay;
   return r;
 }
-/* ---------- My Picks: tap a bet to make your own pick (mypicks.js keeps them in this browser) ---------- */
+/* ---------- The Hypothesis: tap a bet to make your own pick (mypicks.js keeps them in this browser) ---------- */
 function myPicksHtml(u){
   const o = MORNING && MORNING.odds && MORNING.odds[u.id];
   if(!window.MyPicks || !o) return "";
@@ -989,7 +989,7 @@ function renderMyTeam(){
   const tx = ((MORNING && MORNING.transactions) || []).filter(x => x[1] === c).slice(0, 2);
   $("myTitle").textContent = T.n; $("myNote").innerHTML = `Your team · <a href="#" id="myChange">change</a>`;
   $("myBody").innerHTML = `<div class="my">
-    <div class="card head" style="--tc:${T.c1 || "#1D428A"}">${img(c)}<div><b>${esc(nick(c))}</b><small>${r.w}-${r.l} · ${seed ? ordinal(seed) : "—"} in the ${CONF_OF[c] || ""}${r.strk && r.strk !== "—" ? " · " + esc(r.strk) : ""} · last 10: ${esc(r.l10 || "—")}</small><div class="row"><a href="team.html#${c}">Franchise Files →</a></div></div></div>
+    <div class="card head" style="--tc:${T.c1 || "#1D428A"}">${img(c)}<div><b>${esc(nick(c))}</b><small>${r.w}-${r.l} · ${seed ? ordinal(seed) : "—"} in the ${CONF_OF[c] || ""}${r.strk && r.strk !== "—" ? " · " + esc(r.strk) : ""} · last 10: ${esc(r.l10 || "—")}</small><div class="row"><a href="team.html#${c}">The Dossiers →</a></div></div></div>
     <div class="card"><h4>Last game</h4>${lastHtml}</div>
     <div class="card"><h4>Next game</h4>${nextHtml}</div>
     <div class="card"><h4>Leading scorers</h4><ul>${tops.map(p => `<li>${window.playerLink ? playerLink(p.n, c) : esc(p.n)} · <b>${p.pts.toFixed(1)}</b> pts, ${p.reb.toFixed(1)} reb, ${p.ast.toFixed(1)} ast</li>`).join("") || "<li class='note'>No games yet.</li>"}</ul></div>

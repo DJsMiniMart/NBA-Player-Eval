@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ask the Geek · Full Court Geek Press</title>
+<title>The Oracle · Full Court Geek Press</title>
 <meta name="description" content="Ask NBA stat questions in plain English: how many players averaged 25, 10 and 8 in a season, who has the most 30-point seasons, career leaders, awards, standings and more.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@
 <body>
 <div class="nba-band"><div class="band-in">
   <div class="eyebrow">Plain-English stat questions</div>
-  <h1>Ask the <span>Geek</span></h1>
+  <h1>The <span>Oracle</span></h1>
   <p class="lede">Ask about any NBA season since 1946-47: who averaged what, who did it most, career leaders, awards, titles, standings, injuries and who's hot this year.</p>
 </div></div>
 
@@ -82,10 +82,10 @@ async function ask(text){
   text = String(text || "").trim(); if(!text || busy) return;
   busy = true; $("askGo").disabled = true; $("askQ").value = "";
   const T = $("thread");
-  T.insertAdjacentHTML("beforeend", `<div class="msg me">${esc(text)}</div><div class="msg bot"><div class="who">Ask the Geek</div><div class="thinking"><i></i><i></i><i></i></div></div>`);
+  T.insertAdjacentHTML("beforeend", `<div class="msg me">${esc(text)}</div><div class="msg bot"><div class="who">The Oracle</div><div class="thinking"><i></i><i></i><i></i></div></div>`);
   const box = T.lastElementChild; box.scrollIntoView({behavior: "smooth", block: "end"});
   let a = null; try{ a = await Ask.answer(text.replace(/\?*$/, "?")); }catch(e){ console.error(e); }
-  box.innerHTML = `<div class="who">Ask the Geek</div><div class="ask">${a ? a.html + (a.href ? `<a class="ask-go" href="${esc(a.href)}">${esc(a.more || "More")} →</a>` : "")
+  box.innerHTML = `<div class="who">The Oracle</div><div class="ask">${a ? a.html + (a.href ? `<a class="ask-go" href="${esc(a.href)}">${esc(a.more || "More")} →</a>` : "")
     : `<p class="ask-a">I couldn't work that one out yet. I'm best with season and career numbers ("averaged 25 and 10", "most 3-pointers in a season"), awards, titles, standings, schedules and injuries.</p><p class="ask-a" style="margin:0">Try: ${TRY.map(q => `<a href="#" data-q="${esc(q)}">${esc(q)}</a>`).join(" · ")}</p>`}</div>`;
   box.scrollIntoView({behavior: "smooth", block: "start"});
   try{ history.replaceState(null, "", "?q=" + encodeURIComponent(text)); }catch(_){}

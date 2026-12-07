@@ -1,5 +1,5 @@
 /* Team news ticker: a bar frozen to the bottom of the screen, like a TV broadcast, that scrolls one team's news.
-   Used on Franchise Files (team.html) and player pages. Everything comes from files the site already builds:
+   Used on The Dossiers (team.html) and player pages. Everything comes from files the site already builds:
    ESPN headlines tagged with the team (data/morning.json), transactions, injuries for the next game, last result,
    next game with the Pulse pick and line (data/schedule.json, data/predictions.json), and hot-start badges.
    Ticker.show(code, {player: "Name"}) puts that player's own items first; Ticker.hide() removes it. */
@@ -75,7 +75,7 @@ function items(code, F, player){
   return out;
 }
 
-/* the whole league, for The Morning Press */
+/* the whole league, for The Overnight Readout */
 function leagueItems(F){
   const out = [], now = Date.now();
   const games = (F.s.games || []).slice().sort((a, b) => String(a[1]).localeCompare(String(b[1])));

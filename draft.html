@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Draft Board · Full Court Geek Press</title>
+<title>The Incubator · Full Court Geek Press</title>
 <meta name="description" content="The 2027 NBA Draft: Pulse's live mock draft from today's lottery odds, the consensus big board, mock drafts from around the web, who owns which picks, key dates and how recent top picks are doing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -65,7 +65,7 @@
 </head>
 <body>
 <div class="nba-band"><div class="wrap band-in">
-  <div><h1>Draft <span>Board</span></h1>
+  <div><h1>The <span>Incubator</span></h1>
     <div class="meta">The 2027 NBA Draft: Pulse's live mock from today's lottery odds, the consensus big board, mock drafts from around the web, who owns which picks and how recent top picks are doing.</div>
     <div class="facts" id="facts"></div></div>
   <div class="ctl" id="views"><button data-v="now" class="on">Order as of today</button><button data-v="proj">Pulse projection</button></div>
@@ -133,7 +133,7 @@ const store = {get(k){ try{ return localStorage.getItem(k); }catch(_){ return nu
 const mine = () => window.Prefs ? Prefs.myTeam() : "";
 let LEAGUE, SCHED, PRED, PICKS, D, STATS, DRAFTS, VIEW = store.get("dr.view") || "now", POS = "all", MOCK = "consensus", YR = null;
 
-/* ---------- the 3-2-1 lottery (same rules as the Playoff Picture's lottery tracker) ---------- */
+/* ---------- the 3-2-1 lottery (same rules as The Simulation's lottery tracker) ---------- */
 const NO_REPEAT_NUMBER_ONE = ["WAS"], NO_TOP5 = ["UTA"], SIMS = 8000;
 function records(){
   const R = {}; Object.keys(CONF).forEach(t => R[t] = {t, w: 0, l: 0});

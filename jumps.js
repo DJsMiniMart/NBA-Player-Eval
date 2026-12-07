@@ -14,7 +14,7 @@ css.textContent = `
 .jt a:hover{color:var(--ink,#0f172a);background:var(--panel,#fff);text-decoration:none;}
 .jt a.on{color:#fff;background:var(--accent,#C8102E);}
 [data-jump-target]{scroll-margin-top:var(--jt-gap,118px);}
-/* lots of sections (the Locker Room's 30 teams): every button fits on screen, wrapping into rows instead of scrolling */
+/* lots of sections (The Player Database's 30 teams): every button fits on screen, wrapping into rows instead of scrolling */
 .jt.many .jt-in{display:grid;grid-template-columns:repeat(var(--jt-cols,15),minmax(0,1fr));gap:3px;overflow:visible;padding:6px 16px;}
 .jt.many a{padding:4px 0;text-align:center;font-size:12.5px;}
 @media (min-width:1100px){ .jt.many .jt-in{grid-template-columns:repeat(var(--jt-n,30),minmax(0,1fr));gap:2px;} .jt.many a{font-size:12px;} }

@@ -1,4 +1,4 @@
-/* League salary numbers for the season, shared by the Trade Machine and the team pages.
+/* League salary numbers for the season, shared by The Transporter and the team pages.
    Update each July when the NBA announces the new figures. */
 window.CAP_RULES = {
   season:       "2026-27",

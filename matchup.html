@@ -74,7 +74,7 @@
 </style>
 </head>
 <body>
-<header class="hero"><div class="wrap hero-in" id="hero"><a class="back" href="index.html#upSec">← The Morning Press</a><div class="empty" style="color:#fff">Loading the matchup…</div></div></header>
+<header class="hero"><div class="wrap hero-in" id="hero"><a class="back" href="index.html#upSec">← The Overnight Readout</a><div class="empty" style="color:#fff">Loading the matchup…</div></div></header>
 <main class="wrap" id="main"></main>
 <script src="nav.js"></script>
 <script src="jumps.js"></script>
@@ -105,7 +105,7 @@ async function load(){
     get("data/teams/league.json"), get("data/teams/players.json"), get("data/h2h.json")]);
   await Promise.all([window.HotStart && HotStart.ready, window.Injuries && Injuries.ready, window.PlayerIndex && PlayerIndex.ready, window.Clips && Clips.ready]);
   const g = ((S && S.games) || []).find(x => x[0] === gid);
-  if(!g){ $("hero").innerHTML = `<a class="back" href="index.html#upSec">← The Morning Press</a><div class="empty" style="color:#fff">Couldn't find that game. It may be from an older schedule.</div>`; return; }
+  if(!g){ $("hero").innerHTML = `<a class="back" href="index.html#upSec">← The Overnight Readout</a><div class="empty" style="color:#fff">Couldn't find that game. It may be from an older schedule.</div>`; return; }
   const [ , when, home, away, state, hs, as_, arena, tv] = g;
   document.title = `${nick(away)} at ${nick(home)} · Matchup · Full Court Geek Press`;
   document.documentElement.style.setProperty("--a1", (TEAMS[away] || {}).c1 || "#1D428A");
@@ -118,7 +118,7 @@ async function load(){
   // ---------- hero ----------
   const rec = c => T[c] ? `${T[c].w}-${T[c].l}` : "";
   const pa = U ? (U.pick === away ? U.p : 1 - U.p) : null;
-  $("hero").innerHTML = `<a class="back" href="index.html#upSec">← The Morning Press</a>
+  $("hero").innerHTML = `<a class="back" href="index.html#upSec">← The Overnight Readout</a>
     <div class="teams">
       <div class="tm"><img src="${logo(away)}" alt=""><div class="nm"><a href="team.html#${away}">${esc(nick(away))}</a><small>${rec(away)} · away</small></div></div>
       <div class="at">${state === 3 ? `<span class="sc">${as_}–${hs}</span>FINAL` : "@"}</div>
@@ -129,7 +129,7 @@ async function load(){
       <div class="probtxt">Pulse: ${esc(nick(away))} ${Math.round(pa * 100)}% · ${esc(nick(home))} ${Math.round((1 - pa) * 100)}%${U.margin != null ? ` · Pulse line: ${esc(U.margin >= 0 ? home : away)} by ${Math.abs(U.margin).toFixed(1)}` : ""}</div>` : ""}`;
 
   let html = "";
-  if(state === 3) html += `<div class="final">Final: ${esc(away)} ${as_}, ${esc(home)} ${hs}. <a href="index.html">Box scores are on The Morning Press →</a></div>`;
+  if(state === 3) html += `<div class="final">Final: ${esc(away)} ${as_}, ${esc(home)} ${hs}. <a href="index.html">Box scores are on The Overnight Readout →</a></div>`;
 
   // ---------- highlights: this game when it's over, else each team's last game ----------
   if(window.Clips){

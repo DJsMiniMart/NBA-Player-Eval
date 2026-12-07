@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Picks · Full Court Geek Press</title>
+<title>The Hypothesis · Full Court Geek Press</title>
 <meta name="description" content="Your NBA picks night by night: game lines, player props, parlays and Locks, the points each earned, and how you stack up against Pulse and the Vegas favorites.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,9 +74,9 @@
 <body>
 <div class="nba-band"><div class="band-in">
   <div class="eyebrow">Your bets</div>
-  <h1>My Picks</h1>
+  <h1>The <span>Hypothesis</span></h1>
   <p style="margin:6px 0 0"><span class="b21" title="Betting lines are shown for information only. You must be 21+ and in a state where sports betting is legal to bet for real. Gambling problem? Call 1-800-GAMBLER.">21+ · For information only</span></p>
-  <p class="lede">Every pick you've made (game lines, player props, parlays and Locks), night by night, with the points each one earned in The Game. Make picks under Coming up on <a href="index.html#upSec" style="color:#fff">The Morning Press</a>.</p>
+  <p class="lede">Every pick you've made (game lines, player props, parlays and Locks), night by night, with the points each one earned in The Holo Vault. Make picks under Coming up on <a href="index.html#upSec" style="color:#fff">The Overnight Readout</a>.</p>
 </div></div>
 <main>
   <div class="sum" id="sum"></div>
@@ -119,7 +119,7 @@ const res = r => `<span class="r ${r || "V"}">${r === "V" ? "–" : r || "…"}<
 const SL = {pts: "points", reb: "rebounds", ast: "assists"};
 const linePay = p => p.type === "ml" ? Math.max(10, Math.round(25 * MyPicks.profit(p.odds, "W"))) : 25;
 
-/* everything for one night, scored the way The Game scores it */
+/* everything for one night, scored the way The Holo Vault scores it */
 function nights(){
   const G = MyPicks.graded(FINALS), locks = MyPicks.locks(), PX = Object.values(MyPicks.parlays()), N = {};
   const get = n => N[n] = N[n] || {n, lines: [], props: [], parlays: [], pts: 0, w: 0, l: 0, p: 0, open: 0};
@@ -172,7 +172,7 @@ function draw(){
   const pts = NN.reduce((a, x) => a + x.pts, 0), me = MyPicks.record(done, "you");
   let streak = 0, kind = ""; done.slice().sort((a, b) => String(b.t).localeCompare(String(a.t))).some(p => { const r = p.res.you; if(r === "P") return false; if(!kind) kind = r; if(r !== kind) return true; streak++; return false; });
   $("sum").innerHTML = `<div class="card"><span>Record</span><b>${w}–${l}</b><small>${w + l ? Math.round(1000 * w / (w + l)) / 10 + "% · " : ""}all bets</small></div>
-    <div class="card"><span>Points earned</span><b class="${pts >= 0 ? "pos" : "neg"}">${pts.toLocaleString()}</b><small>in The Game, from picks</small></div>
+    <div class="card"><span>Points earned</span><b class="${pts >= 0 ? "pos" : "neg"}">${pts.toLocaleString()}</b><small>in The Holo Vault, from picks</small></div>
     <div class="card"><span>Units</span><b>${units(me.units)}</b><small>game lines, 1 unit each</small></div>
     <div class="card"><span>Streak</span><b>${streak ? (kind === "W" ? "W" : "L") + streak : "—"}</b><small>game lines in a row</small></div>`;
   const pu = MyPicks.record(done, "pulse"), ve = MyPicks.record(done, "vegas");

@@ -123,7 +123,7 @@ function drawHero(){
   const T = TEAMS[CODE], r = RECORDS[CODE];
   document.documentElement.style.setProperty("--c1", T.c1);
   document.documentElement.style.setProperty("--c2", T.c2);
-  document.title = `${T.n} · Franchise Files · Full Court Geek Press`;
+  document.title = `${T.n} · The Dossiers · Full Court Geek Press`;
   const cr = confRank(CODE);
   const fact = (k, v) => `<div><span>${k}</span><b>${v ? esc(v) : "—"}</b></div>`;
   const H = TEAM && TEAM.history;
@@ -438,7 +438,7 @@ function drawCap(){
         <div><span>Room under 1st apron</span><b class="${pay > R.apron1 ? "neg" : ""}">${M(R.apron1 - pay)}</b></div>
         <div><span>Room under 2nd apron</span><b class="${pay > R.apron2 ? "neg" : ""}">${M(R.apron2 - pay)}</b></div>
       </div>
-      <p class="note" style="margin:14px 0 0"><b>Exceptions:</b> ${mle}. <b>Trades:</b> ${tradeRule} <b>Roster:</b> ${under.length} contract${under.length === 1 ? "" : "s"} for ${S} (max ${RULES.rosterMax} standard)${optOut.length ? `; not counting ${optOut.map(c => esc(c.name)).join(", ")} (option declined)` : ""}. Dead money and cap holds aren't included. <a href="trade.html#${CODE}">Open in the Trade Machine →</a></p>
+      <p class="note" style="margin:14px 0 0"><b>Exceptions:</b> ${mle}. <b>Trades:</b> ${tradeRule} <b>Roster:</b> ${under.length} contract${under.length === 1 ? "" : "s"} for ${S} (max ${RULES.rosterMax} standard)${optOut.length ? `; not counting ${optOut.map(c => esc(c.name)).join(", ")} (option declined)` : ""}. Dead money and cap holds aren't included. <a href="trade.html#${CODE}">Open in The Transporter →</a></p>
       ${CAPSEL ? `<p class="note" style="margin:6px 0 0"><b>${S} is a projection.</b> Only contracts already signed count, so this is the team's flexibility before re-signing anyone. The cap (${M(R.cap)}), tax and aprons assume 7% growth a year from this season's numbers; the real figures are set each July.</p>` : ""}
     </div>
     <div class="card" style="margin-top:12px"><div class="tw"><table>

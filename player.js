@@ -710,7 +710,7 @@ function playoffsBlock(){
     <div class="pp-gap"></div><div class="pp-grid">${careerCard(list, "Playoffs, season by season", false, "per game · playoffs")}</div>`;
 }
 
-/* ---------- The Game: buy this player's card (price = 4.5x card value; same formula as rotation.html) ---------- */
+/* ---------- The Holo Vault: buy this player's card (price = 4.5x card value; same formula as rotation.html) ---------- */
 function cardBuyBtn(){
   if(!LG || !REC || isRetired()) return "";
   const P = LG.players, st = P.find(p => p.id === REC.id); if(!st || !st.g || !st.mp) return "";
@@ -720,7 +720,7 @@ function cardBuyBtn(){
   const early = !(st.g >= MING && st.mp / st.g >= 15), med = Q.slice().sort((a, b) => a - b)[Q.length >> 1];
   const v = early ? (f(st) * st.g + med * 5) / (st.g + 5) : f(st), pc = Q.filter(x => x < v).length / Q.length;
   const value = Math.max(5, Math.round(5 + 0.5 * Math.exp(6.75 * Math.pow(pc, 2.5)))), price = Math.max(50, Math.round(value * 4.5));
-  return `<a class="pp-back" href="rotation.html#buy=${encodeURIComponent(REC.id)}" style="margin-top:8px;display:inline-block;text-decoration:none" title="Buy his card in The Game">🃏 Buy his card · ${price.toLocaleString()} pts</a>`;
+  return `<a class="pp-back" href="rotation.html#buy=${encodeURIComponent(REC.id)}" style="margin-top:8px;display:inline-block;text-decoration:none" title="Buy his card in The Holo Vault">🃏 Buy his card · ${price.toLocaleString()} pts</a>`;
 }
 
 /* ---------- stat filters: the same game filters as the team page, applied to his game logs ---------- */
@@ -1032,7 +1032,7 @@ function render(){
     paint();
     b.onclick = () => { let l = get(); const on = l.includes(REC.id);
       if(on) l = l.filter(x => x !== REC.id); else if(l.length >= 10){ if(window.fcToast) fcToast("Your Rotation is full (10 players)"); return; } else l.push(REC.id);
-      try{ localStorage.setItem(K, JSON.stringify(l)); }catch(_){} paint(); if(window.fcToast) fcToast(on ? "Removed from your Rotation" : "Added to your Rotation · see it in The Game"); }; }
+      try{ localStorage.setItem(K, JSON.stringify(l)); }catch(_){} paint(); if(window.fcToast) fcToast(on ? "Removed from your Rotation" : "Added to your Rotation · see it in The Holo Vault"); }; }
   EL.querySelectorAll("[data-cmp]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); location.hash = `#/compare/${encodeURIComponent(REC.id)}/${encodeURIComponent(b.dataset.cmp)}`; });
   bindPairs();
   EL.querySelectorAll("[data-trsel]").forEach(b => b.onclick = () => { TRSEL = +b.dataset.trsel; const y = window.scrollY; render(); window.scrollTo(0, y); });

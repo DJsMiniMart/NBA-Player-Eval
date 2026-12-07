@@ -1,4 +1,4 @@
-/* Injury pop-up: tap an injury anywhere on the site (the home page report, Franchise Files, a player's Storylines,
+/* Injury pop-up: tap an injury anywhere on the site (the home page report, The Dossiers, a player's Storylines,
    his page header, game previews) for the whole picture, the way trade details open from the Transaction tracker.
    What's in it: the injury and its timetable, every update since he went on the report (data/injury_log.json),
    the games he's expected to miss (data/schedule.json), his season so far with the team's record with and without

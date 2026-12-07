@@ -1,4 +1,4 @@
-/* My Picks: your own bets on upcoming games, saved in this browser, graded when games end, and compared with
+/* The Hypothesis: your own bets on upcoming games, saved in this browser, graded when games end, and compared with
    Pulse and the Vegas favorites on the same games.
    A pick = one bet type per game: moneyline (a team at its odds), spread (a team at the line) or total (over/under).
    The line and odds are locked in when you pick. Spread and total bets are graded at -110 (the usual price);
@@ -239,7 +239,7 @@ function legText(k){ const p = DB.picks[k]; if(p) return betText(p); const r = D
 
 /* ---------- College pick'em: the 5 biggest games each Saturday (The Test Tube's showcase) ----------
    Winner and spread, picked on The Test Tube page; kept apart from NBA picks (no limit beyond 2 per game). Graded from
-   the page's results, or ESPN's college box score for anything that ended since. Points count in The Game. */
+   the page's results, or ESPN's college box score for anything that ended since. Points count in The Holo Vault. */
 const CESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball";
 const ckey = (gid, type) => "c" + gid + ":" + type;
 function cOptions(g){
@@ -287,7 +287,7 @@ function cPoints(list){
 function exportData(){ return JSON.stringify(DB, null, 1); }
 function importData(text){
   const d = JSON.parse(text);
-  if(!d || typeof d.picks !== "object") throw new Error("That file isn't a My Picks backup.");
+  if(!d || typeof d.picks !== "object") throw new Error("That file isn't a backup from The Hypothesis.");
   Object.assign(DB.picks, d.picks); Object.assign(DB.props, d.props || {}); Object.assign(DB.parlays, d.parlays || {}); Object.assign(DB.locks, d.locks || {}); Object.assign(DB.college, d.college || {}); save(DB); listeners.forEach(f => f());
   return Object.keys(d.picks).length;
 }

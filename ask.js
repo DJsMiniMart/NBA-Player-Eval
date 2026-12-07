@@ -1,4 +1,4 @@
-/* Ask the Geek Press: answers plain-English NBA questions in the search box from the site's own data files.
+/* The Oracle: answers plain-English NBA questions in the search box from the site's own data files.
    "Who won the most MVPs?", "Who leads the league in 3-pointers?", "When do the Lakers play next?", "Is Haliburton hurt?"
    Ask.looksLikeQuestion(text) -> bool; Ask.answer(text) -> Promise<{html, href}|null>. No server: every answer is worked
    out in the browser from data/ (league_history.json, teams/players.json, teams/league.json, schedule.json, injuries.json,
@@ -145,10 +145,10 @@ async function awardAnswer(q, key, p){
   const rows = H.rows.filter(r => r[1] === key);
   const yr = (q.match(/\b(19[4-9]\d|20[0-4]\d)\b/) || [])[1];
   if(yr){ const w = rows.filter(r => String(r[0]) === yr);
-    if(!w.length) return {html: `<p class="ask-a">No ${esc(label)} on record for ${yr}.</p>`, href: "history.html", more: "NBA History"};
-    return {html: `<p class="ask-a">${yr} ${esc(label)}: ${w.map(r => `<b>${plink(r[4], r[3], r[5])}</b>${r[2] ? ` (${esc(r[2])})` : ""} · ${esc(r[5])}`).join(", ")}.</p><p class="ask-n">Seasons are listed by the year they ended (${yr} = ${yr - 1}-${String(yr).slice(2)}).</p>`, href: "history.html", more: "NBA History"}; }
+    if(!w.length) return {html: `<p class="ask-a">No ${esc(label)} on record for ${yr}.</p>`, href: "history.html", more: "The Fossil Record"};
+    return {html: `<p class="ask-a">${yr} ${esc(label)}: ${w.map(r => `<b>${plink(r[4], r[3], r[5])}</b>${r[2] ? ` (${esc(r[2])})` : ""} · ${esc(r[5])}`).join(", ")}.</p><p class="ask-n">Seasons are listed by the year they ended (${yr} = ${yr - 1}-${String(yr).slice(2)}).</p>`, href: "history.html", more: "The Fossil Record"}; }
   if(p){ const mine = rows.filter(r => r[3] === p.id || fold(r[4]) === p.k);
-    return {html: `<p class="ask-a"><b>${plink(p.name, p.id)}</b> has <b>${mine.length}</b> ${esc(label)}${key.startsWith("all_") ? (mine.length === 1 ? " selection" : " selections") : (mine.length === 1 ? " award" : " awards")}${mine.length ? `: ${mine.map(r => r[0]).sort().join(", ")}` : ""}.</p>`, href: "history.html", more: "NBA History"}; }
+    return {html: `<p class="ask-a"><b>${plink(p.name, p.id)}</b> has <b>${mine.length}</b> ${esc(label)}${key.startsWith("all_") ? (mine.length === 1 ? " selection" : " selections") : (mine.length === 1 ? " award" : " awards")}${mine.length ? `: ${mine.map(r => r[0]).sort().join(", ")}` : ""}.</p>`, href: "history.html", more: "The Fossil Record"}; }
   const by = {}; rows.forEach(r => { const k = r[3] || r[4]; (by[k] = by[k] || {name: r[4], id: r[3], n: 0, yrs: []}); by[k].n++; by[k].yrs.push(r[0]); });
   const top = Object.values(by).sort((a, b) => b.n - a.n || Math.min(...a.yrs) - Math.min(...b.yrs)).slice(0, 6);
   const tie = top.filter(x => x.n === top[0].n);
@@ -156,22 +156,22 @@ async function awardAnswer(q, key, p){
   const names = tie.map(x => `<b>${plink(x.name, x.id)}</b>`), list = names.length > 2 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names.join(" and ");
   return {html: `<p class="ask-a">Most ${esc(label)}${key.startsWith("all_") ? " selections" : " awards"} in NBA history: ${list} with <b>${top[0].n}</b>${tie.length > 1 ? " each" : ""}.</p>
     ${table(`Most ${label}`, top.map((x, i) => [i + 1, plink(x.name, x.id), `<b>${x.n}</b>`, `<small>${x.yrs.sort().slice(0, 6).join(", ")}${x.yrs.length > 6 ? "…" : ""}</small>`]))}
-    ${lastW ? `<p class="ask-n">Most recent: ${esc(lastW[4])} (${lastW[0]}).</p>` : ""}`, href: "history.html", more: "NBA History"};
+    ${lastW ? `<p class="ask-n">Most recent: ${esc(lastW[4])} (${lastW[0]}).</p>` : ""}`, href: "history.html", more: "The Fossil Record"};
 }
 async function champAnswer(q, team){
   const H = await history(); if(!H) return null;
   const C = H.champions.filter(c => c[1] === "NBA" || c[1] === "BAA");
   const yr = (q.match(/\b(19[4-9]\d|20[0-4]\d)\b/) || [])[1];
   if(yr){ const c = C.find(x => String(x[0]) === yr);
-    return c ? {html: `<p class="ask-a">The <b>${tlink(c[4] || c[2])}</b> won the ${yr} title, beating the ${esc(c[6])} ${c[8]}-${c[9]}.</p><p class="ask-n">${esc(c[10] || "")}</p>`, href: "history.html", more: "NBA History"} : null; }
+    return c ? {html: `<p class="ask-a">The <b>${tlink(c[4] || c[2])}</b> won the ${yr} title, beating the ${esc(c[6])} ${c[8]}-${c[9]}.</p><p class="ask-n">${esc(c[10] || "")}</p>`, href: "history.html", more: "The Fossil Record"} : null; }
   if(team){ const w = C.filter(c => (c[4] || c[2]) === team);
-    return {html: `<p class="ask-a">The <b>${tlink(team)}</b> have <b>${w.length}</b> championship${w.length === 1 ? "" : "s"}${w.length ? ` (${w.map(c => c[0]).sort().join(", ")})` : ""}.</p><p class="ask-n">Counts titles won by the franchise under earlier names too.</p>`, href: `team.html#${team}`, more: "Franchise Files"}; }
+    return {html: `<p class="ask-a">The <b>${tlink(team)}</b> have <b>${w.length}</b> championship${w.length === 1 ? "" : "s"}${w.length ? ` (${w.map(c => c[0]).sort().join(", ")})` : ""}.</p><p class="ask-n">Counts titles won by the franchise under earlier names too.</p>`, href: `team.html#${team}`, more: "The Dossiers"}; }
   if(/last|recent|reigning|defending|who won/.test(q) && !/most/.test(q)){ const c = C[0];
-    return {html: `<p class="ask-a">The reigning champions are the <b>${tlink(c[4] || c[2])}</b> (${c[0]}), who beat the ${esc(c[6])} ${c[8]}-${c[9]}.</p>`, href: "history.html", more: "NBA History"}; }
+    return {html: `<p class="ask-a">The reigning champions are the <b>${tlink(c[4] || c[2])}</b> (${c[0]}), who beat the ${esc(c[6])} ${c[8]}-${c[9]}.</p>`, href: "history.html", more: "The Fossil Record"}; }
   const by = {}; C.forEach(c => { const k = c[4] || c[2]; (by[k] = by[k] || {k, n: 0, yrs: []}); by[k].n++; by[k].yrs.push(c[0]); });
   const top = Object.values(by).sort((a, b) => b.n - a.n).slice(0, 6);
   return {html: `<p class="ask-a">Most championships: the <b>${tlink(top[0].k)}</b> with <b>${top[0].n}</b>${top[1] && top[1].n === top[0].n ? ` (tied with the ${tlink(top[1].k)})` : ""}.</p>
-    ${table("Most titles", top.map((x, i) => [i + 1, tlink(x.k), `<b>${x.n}</b>`, `<small>last in ${Math.max(...x.yrs)}</small>`]))}`, href: "history.html", more: "NBA History"};
+    ${table("Most titles", top.map((x, i) => [i + 1, tlink(x.k), `<b>${x.n}</b>`, `<small>last in ${Math.max(...x.yrs)}</small>`]))}`, href: "history.html", more: "The Fossil Record"};
 }
 
 /* ---------- all-time (data/alltime.json, every season since 1979-80) ---------- */
@@ -185,7 +185,7 @@ async function careerAnswer(q, key, label){
   else { const by = {}; A.rows.forEach(r => { const k = r[0]; (by[k] = by[k] || {name: r[1], id: k, v: 0}); by[k].v += val(r); }); top = Object.values(by).sort((a, b) => b.v - a.v).slice(0, 5); }
   return {html: `<p class="ask-a">Most ${esc(label)} ${single ? "in a season" : "in a career"} (regular season, since 1979-80): <b>${plink(top[0].name, top[0].id)}</b> with <b>${top[0].v.toLocaleString()}</b>.</p>
     ${table(single ? `Most ${label} in a season` : `Career ${label}`, top.map((x, i) => [i + 1, plink(x.name, x.id), `<b>${x.v.toLocaleString()}</b>`, x.s ? `<small>${esc(x.s)}</small>` : ""]))}
-    <p class="ask-n">The site's season files start in 1979-80, so earlier careers (like Kareem's first 10 seasons) are only partly counted.</p>`, href: "history.html", more: "NBA History"};
+    <p class="ask-n">The site's season files start in 1979-80, so earlier careers (like Kareem's first 10 seasons) are only partly counted.</p>`, href: "history.html", more: "The Fossil Record"};
 }
 
 /* ---------- teams: records, standings, schedule, injuries ---------- */
@@ -204,7 +204,7 @@ async function standingsAnswer(q){
   const worst = /worst|bottom|last place/.test(q);
   list.sort((a, b) => worst ? a.pct - b.pct || b.l - a.l : b.pct - a.pct || b.w - a.w);
   const top = list.slice(0, 6);
-  return {html: `<p class="ask-a">${worst ? "Worst" : "Best"} record${conf ? " in the " + conf : " in the NBA"}: the <b>${tlink(top[0].t)}</b> at <b>${top[0].w}-${top[0].l}</b>.</p>${table(conf ? `${conf} standings` : "League standings", top.map((r, i) => [i + 1, tlink(r.t), `<b>${r.w}-${r.l}</b>`, `<small>${r.strk}</small>`]))}`, href: "playoffs.html", more: "Playoff Picture"};
+  return {html: `<p class="ask-a">${worst ? "Worst" : "Best"} record${conf ? " in the " + conf : " in the NBA"}: the <b>${tlink(top[0].t)}</b> at <b>${top[0].w}-${top[0].l}</b>.</p>${table(conf ? `${conf} standings` : "League standings", top.map((r, i) => [i + 1, tlink(r.t), `<b>${r.w}-${r.l}</b>`, `<small>${r.strk}</small>`]))}`, href: "playoffs.html", more: "The Simulation"};
 }
 async function teamStatAnswer(q){
   const R = await records(); if(!R) return null;
@@ -221,12 +221,12 @@ async function teamAnswer(q, t){
   if(/next|play|schedule|game tonight|when/.test(q) && next)
     return {html: `<p class="ask-a">The <b>${tlink(t)}</b> play next ${nextTxt}.</p>`, href: `matchup.html#${encodeURIComponent(next[0])}`, more: "Game preview"};
   if(/injur|hurt|out|missing/.test(q))
-    return {html: `<p class="ask-a">${inj.length ? `The <b>${tlink(t)}</b> have ${inj.length} player${inj.length === 1 ? "" : "s"} on the injury report:` : `The <b>${tlink(t)}</b> have nobody on the injury report.`}</p>${inj.length ? table("Injury report", inj.slice(0, 8).map(x => [`<a href="#" data-inj="${esc(t)}|${esc(x.name)}">${esc(x.name)}</a>`, `<b>${esc(x.status)}</b>`, `<small>${esc([x.side, x.type].filter(Boolean).join(" "))}${x.tl ? " · " + esc(x.tl.label) : ""}</small>`])) : ""}`, href: `team.html#${t}`, more: "Franchise Files"};
+    return {html: `<p class="ask-a">${inj.length ? `The <b>${tlink(t)}</b> have ${inj.length} player${inj.length === 1 ? "" : "s"} on the injury report:` : `The <b>${tlink(t)}</b> have nobody on the injury report.`}</p>${inj.length ? table("Injury report", inj.slice(0, 8).map(x => [`<a href="#" data-inj="${esc(t)}|${esc(x.name)}">${esc(x.name)}</a>`, `<b>${esc(x.status)}</b>`, `<small>${esc([x.side, x.type].filter(Boolean).join(" "))}${x.tl ? " · " + esc(x.tl.label) : ""}</small>`])) : ""}`, href: `team.html#${t}`, more: "The Dossiers"};
   if(!r) return null;
   const all = Object.values(R).filter(x => (EAST.includes(x.t)) === EAST.includes(t)).sort((a, b) => b.pct - a.pct || b.w - a.w);
   const seed = all.findIndex(x => x.t === t) + 1;
   return {html: `<p class="ask-a">The <b>${tlink(t)}</b> are <b>${r.w}-${r.l}</b>, ${ord(seed)} in the ${EAST.includes(t) ? "East" : "West"}${r.strk ? ` (${r.strk.startsWith("W") ? "won" : "lost"} ${r.strk.slice(1)} straight)` : ""}.</p>
-    <div class="ask-chips"><span>${f1(r.pf / Math.max(1, r.g))} scored</span><span>${f1(r.pa / Math.max(1, r.g))} allowed</span>${next ? `<span>Next: ${nextTxt}</span>` : ""}${inj.length ? `<span>${inj.length} on the injury report</span>` : ""}</div>`, href: `team.html#${t}`, more: "Franchise Files"};
+    <div class="ask-chips"><span>${f1(r.pf / Math.max(1, r.g))} scored</span><span>${f1(r.pa / Math.max(1, r.g))} allowed</span>${next ? `<span>Next: ${nextTxt}</span>` : ""}${inj.length ? `<span>${inj.length} on the injury report</span>` : ""}</div>`, href: `team.html#${t}`, more: "The Dossiers"};
 }
 async function injuryAnswer(p){
   const I = await get("injuries.json"); const e = I && Object.entries(I.teams || {}).flatMap(([t, l]) => l.map(x => ({t, x}))).find(o => fold(o.x.name) === p.k);
@@ -239,13 +239,13 @@ async function raceAnswer(q){
   const k = /rookie/.test(q) ? "roy" : /sixth|6th|bench/.test(q) ? "smoy" : "mvp", lab = {mvp: "MVP", roy: "Rookie of the Year", smoy: "Sixth Man"}[k];
   const L = (A[k] || []).slice(0, 5), C = A.cols, ix = c => C.indexOf(c);
   if(!L.length) return null;
-  return {html: `<p class="ask-a">Pulse's ${lab} race is led by <b>${plink(L[0][ix("name")], L[0][ix("id")], L[0][ix("team")])}</b> (${esc(L[0][ix("team")])}).</p>${table(`${lab} race`, L.map((r, i) => [i + 1, plink(r[ix("name")], r[ix("id")], r[ix("team")]), esc(r[ix("team")]), `<small>${r[ix("ppg")]} ppg · ${Math.round(r[ix("winPct")] * 100)}% team wins</small>`]))}<p class="ask-n">The Pulse Board's award model, updated every morning. Not a poll of voters.</p>`, href: "pe.html#races", more: "Award races on the Pulse Board"};
+  return {html: `<p class="ask-a">Pulse's ${lab} race is led by <b>${plink(L[0][ix("name")], L[0][ix("id")], L[0][ix("team")])}</b> (${esc(L[0][ix("team")])}).</p>${table(`${lab} race`, L.map((r, i) => [i + 1, plink(r[ix("name")], r[ix("id")], r[ix("team")]), esc(r[ix("team")]), `<small>${r[ix("ppg")]} ppg · ${Math.round(r[ix("winPct")] * 100)}% team wins</small>`]))}<p class="ask-n">The Vital Signs' award model, updated every morning. Not a poll of voters.</p>`, href: "pe.html#races", more: "Award races on The Vital Signs"};
 }
 
 async function draftAnswer(){
   const D = await get("draft2027.json"); if(!D) return null;
   const top = D.prospects.slice(0, 5);
-  return {html: `<p class="ask-a">The consensus No. 1 prospect for the 2027 draft is <b>${esc(top[0].name)}</b> (${esc(top[0].pos)}, ${esc(top[0].school)}).</p>${table("2027 consensus big board", top.map(p => [p.rank, `<b>${esc(p.name)}</b>`, `<small>${esc(p.pos)} · ${esc(p.school)}</small>`]))}`, href: "draft.html", more: "Draft Board"};
+  return {html: `<p class="ask-a">The consensus No. 1 prospect for the 2027 draft is <b>${esc(top[0].name)}</b> (${esc(top[0].pos)}, ${esc(top[0].school)}).</p>${table("2027 consensus big board", top.map(p => [p.rank, `<b>${esc(p.name)}</b>`, `<small>${esc(p.pos)} · ${esc(p.school)}</small>`]))}`, href: "draft.html", more: "The Incubator"};
 }
 /* ---------- every season since 1946-47 (data/qseasons.json): "how many players averaged 25, 10 and 8 in a season?" ---------- */
 let QS = null;
@@ -403,7 +403,7 @@ async function statQuery(raw, p, teams){
     if(!list.length) return {html: `<p class="ask-a">I couldn't find any seasons that match.</p>`};
     if(tot && !stat1.m){ cols.splice(0, 1, {k: stat1.k + "T", lab: stat1.lab + " total", f: r => (r[stat1.k] ?? 0).toLocaleString()}); }
     const top = list[0], what = `${stat1.name}${tot || stat1.m ? "" : " per game"}`;
-    return {html: `<p class="ask-a">${low ? "Fewest" : stat1.m ? "Best" : "Most"} ${esc(what)} ${career ? "in a career" : "in a season"}${scope ? " " + esc(scope) : ""}: <b>${link(top)}</b> with <b>${esc(cols[0].f(top))}</b>${career ? "" : ` in ${esc(top.season)}`}.</p>${tbl(career ? "Career leaders" : "Best seasons", list.slice(0, 50))}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "NBA History"};
+    return {html: `<p class="ask-a">${low ? "Fewest" : stat1.m ? "Best" : "Most"} ${esc(what)} ${career ? "in a career" : "in a season"}${scope ? " " + esc(scope) : ""}: <b>${link(top)}</b> with <b>${esc(cols[0].f(top))}</b>${career ? "" : ` in ${esc(top.season)}`}.</p>${tbl(career ? "Career leaders" : "Best seasons", list.slice(0, 50))}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "The Fossil Record"};
   }
   const hits = rows.filter(r => T.every(t => pass(r, t)));
   const sortT = T.find(t => !t.p && t.c !== "<") || T[0];
@@ -412,15 +412,15 @@ async function statQuery(raw, p, teams){
   if(p){
     const what = career ? (hits.length ? "has" : "hasn't") : "";
     return {html: `<p class="ask-a">${career ? `<b>${pName(p)}</b> ${what} averaged ${esc(descTxt)} for his career${hits.length ? ` (${esc(cols.map(c => `${c.f(hits[0])} ${c.lab}`).join(", "))})` : ""}.` : `<b>${pName(p)}</b> ${hits.length ? `did it in <b>${hits.length}</b> season${hits.length === 1 ? "" : "s"}` : "never did it"}: ${esc(descTxt)}${scope ? ", " + esc(scope) : ""}.`}</p>
-      ${hits.length && !career ? tbl(`${p.name}'s seasons`, hits) : ""}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: known.has(p.id) ? `pe.html#/player/${encodeURIComponent(p.id)}` : "history.html", more: known.has(p.id) ? `${p.name}'s page` : "NBA History"};
+      ${hits.length && !career ? tbl(`${p.name}'s seasons`, hits) : ""}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: known.has(p.id) ? `pe.html#/player/${encodeURIComponent(p.id)}` : "history.html", more: known.has(p.id) ? `${p.name}'s page` : "The Fossil Record"};
   }
-  if(!hits.length) return {html: `<p class="ask-a">Nobody has ${career ? "averaged" : "had a season with"} ${esc(descTxt)}${scope ? ", " + esc(scope) : ""}.</p><p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "NBA History"};
+  if(!hits.length) return {html: `<p class="ask-a">Nobody has ${career ? "averaged" : "had a season with"} ${esc(descTxt)}${scope ? ", " + esc(scope) : ""}.</p><p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "The Fossil Record"};
   const most = /most (seasons|times|years)|how many (seasons|times) has|who has done it the most/.test(q);
   const P = [...byP.values()].sort((a, b) => b.n - a.n || a.yrs[0].localeCompare(b.yrs[0]));
   const head = career ? `<b>${P.length}</b> player${P.length === 1 ? " has" : "s have"} averaged ${esc(descTxt)} for a career${scope ? ", " + esc(scope) : ""}.`
     : `<b>${P.length}</b> player${P.length === 1 ? " has" : "s have"} done it in <b>${hits.length}</b> season${hits.length === 1 ? "" : "s"}: ${esc(descTxt)}${scope ? ", " + esc(scope) : ""}.${P[0].n > 1 ? ` <b>${link(P[0])}</b> has the most (${P[0].n}).` : ""}`;
   const byPlayer = table("Most seasons", P.slice(0, 10).map((x, i) => [i + 1, link(x), `<b>${x.n}</b>`, `<small>${esc(x.yrs.slice().sort().slice(0, 4).join(", "))}${x.n > 4 ? "…" : ""}</small>`]));
-  return {html: `<p class="ask-a">${head}</p>${most && !career ? byPlayer + tbl("Every season", hits) : tbl(career ? "Careers" : "Every season", hits) + (!career && P.length > 1 && P[0].n > 1 && P.length < hits.length ? `<details class="ask-more"><summary>By player</summary>${byPlayer}</details>` : "")}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "NBA History"};
+  return {html: `<p class="ask-a">${head}</p>${most && !career ? byPlayer + tbl("Every season", hits) : tbl(career ? "Careers" : "Every season", hits) + (!career && P.length > 1 && P[0].n > 1 && P.length < hits.length ? `<details class="ask-more"><summary>By player</summary>${byPlayer}</details>` : "")}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "The Fossil Record"};
 }
 /* ---------- college (The Test Tube's data) ---------- */
 const CW8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 2], ["blk", 2], ["tov", -2]];
@@ -504,7 +504,7 @@ async function collegeAnswer(raw, q, forced){
   // a player
   if(pl){
     const pr = (C.prospects || []).find(p => p.espn === pl.id), last = pr && pr.last;
-    return Object.assign({html: `<p class="ask-a"><b>${esc(pl.name)}</b> (${tl(pl.team)}${pl.pos ? ", " + esc(pl.pos) : ""})${pr ? `, <b>#${pr.rank}</b> on our Draft Board,` : ""} is averaging ${line(pl)} in ${pl.gp} games (${f1(pl.min)} min). Pulse: <b>${cpulse(pl) != null ? cpulse(pl).toFixed(2) : "—"}</b>.</p>${last ? `<p class="ask-n">Last game: ${esc(last.res)} ${esc(last.score)} ${esc(last.at)} ${esc(last.opp)}: ${last.pts ?? 0} pts, ${last.reb ?? 0} reb, ${last.ast ?? 0} ast.</p>` : ""}`}, pr ? {href: "college.html#prospects", more: "Future picks"} : more);
+    return Object.assign({html: `<p class="ask-a"><b>${esc(pl.name)}</b> (${tl(pl.team)}${pl.pos ? ", " + esc(pl.pos) : ""})${pr ? `, <b>#${pr.rank}</b> in The Incubator,` : ""} is averaging ${line(pl)} in ${pl.gp} games (${f1(pl.min)} min). Pulse: <b>${cpulse(pl) != null ? cpulse(pl).toFixed(2) : "—"}</b>.</p>${last ? `<p class="ask-n">Last game: ${esc(last.res)} ${esc(last.score)} ${esc(last.at)} ${esc(last.opp)}: ${last.pts ?? 0} pts, ${last.reb ?? 0} reb, ${last.ast ?? 0} ast.</p>` : ""}`}, pr ? {href: "college.html#prospects", more: "Future picks"} : more);
   }
   // a team
   if(team){

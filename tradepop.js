@@ -1,4 +1,4 @@
-/* Trade pop-up for The Morning Press: click a trade under Transactions to see the whole deal, the players in it,
+/* Trade pop-up for The Overnight Readout: click a trade under Transactions to see the whole deal, the players in it,
    the stories about it and where to go next. Data: data/trades.json (trades.py), data/stats.json, data/contracts.json.
    TradePop.find(row) -> the trade for a transaction row [date, team, description, kind]; TradePop.open(row). */
 (function(){
@@ -166,7 +166,7 @@ function body(t){
         <a href="https://www.hoopsrumors.com/?s=${encodeURIComponent(names[0] || tname(teams[0]))}" target="_blank" rel="noopener">Hoops Rumors</a></div></div>
     <div class="tp-sec" id="tpMore"><h4>More</h4><div class="tp-links">
       ${teams.map(c => `<a href="team.html#${esc(c)}">${esc(tname(c))} page →</a>`).join("")}
-      <a href="trade.html#${teams.map(esc).join(",")}">Trade Machine with these teams →</a></div></div>`;
+      <a href="trade.html#${teams.map(esc).join(",")}">Open The Transporter with these teams →</a></div></div>`;
 }
 async function open(row){
   if(!styled){ const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); styled = true; }

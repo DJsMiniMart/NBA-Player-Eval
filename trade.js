@@ -1,4 +1,4 @@
-/* Trade Machine: build a trade between 2-5 teams and check it against the NBA's trade rules,
+/* The Transporter: build a trade between 2-5 teams and check it against the NBA's trade rules,
    including the first and second apron limits. Salaries come from data/contracts.json. */
 (function(){
 "use strict";
@@ -430,7 +430,7 @@ function wire(){
 function drawResults(ev){
   const {res, fails, anything} = ev;
   if(!anything){
-    $('out').innerHTML = `<div class="verdict"><div class="icon">?</div><div><div class="big">Build a trade</div><div class="muted">Pick at least one player, pick or cash from a team and the Trade Machine will check it.</div></div></div>`;
+    $('out').innerHTML = `<div class="verdict"><div class="icon">?</div><div><div class="big">Build a trade</div><div class="muted">Pick at least one player, pick or cash from a team and The Transporter will check it.</div></div></div>`;
     return;
   }
   const warns = Object.values(res).reduce((n,r) => n + r.checks.filter(c => c.lvl === "warn").length, 0);

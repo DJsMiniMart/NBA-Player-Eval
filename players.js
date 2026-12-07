@@ -89,9 +89,9 @@ function row(r){
 
 async function show(el){
   if(window.HotStart) await HotStart.ready;
-  document.title = "The Locker Room · Full Court Geek Press";
+  document.title = "The Player Database · Full Court Geek Press";
   el.innerHTML = `<div class="nba-band"><div class="wrap band-in"><header>
-      <div><h1>The Locker <span>Room</span></h1><div class="meta" id="plCount">Loading…</div></div>
+      <div><h1>The Player <span>Database</span></h1><div class="meta" id="plCount">Loading…</div></div>
       <div class="formula"><b>Every player under contract</b>, grouped by team. Salary is this season's; the number on the right is their latest Pulse. Search also finds past players. Badges: 🔥 real jump · 🧊 real drop · ♨️ hot start, likely to cool off · 🌱 slow start, likely to bounce back.</div>
     </header></div></div>
     <div class="wrap" style="padding-top:16px">

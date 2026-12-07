@@ -176,7 +176,7 @@
 
   <section id="pickem">
     <h2 data-jump="Pick'em">Saturday pick'em</h2>
-    <p class="note" id="pkNote">The 5 biggest college games this Saturday. Pick the winner, the spread or both; points go to your bank in <a href="rotation.html" style="color:var(--court)">The Game</a>. <span class="badge21">21+ · for fun and information only</span></p>
+    <p class="note" id="pkNote">The 5 biggest college games this Saturday. Pick the winner, the spread or both; points go to your bank in <a href="rotation.html" style="color:var(--court)">The Holo Vault</a>. <span class="badge21">21+ · for fun and information only</span></p>
     <div class="pk" id="pkGames"></div>
     <div class="card box" id="pkMine" style="margin-top:10px" hidden></div>
   </section>
@@ -210,14 +210,14 @@
 
   <section id="prospects">
     <h2 data-jump="Future picks">Future picks</h2>
-    <p class="note">The top college players on our <a href="draft.html" style="color:var(--court)">2027 Draft Board</a>: season averages, their last game, and whether they're heating up (last 5 games vs their season).</p>
+    <p class="note">The top college players in <a href="draft.html" style="color:var(--court)">The Incubator</a>, our 2027 draft board: season averages, their last game, and whether they're heating up (last 5 games vs their season).</p>
     <div class="pros" id="pros"></div>
     <div class="more" id="prosMore"></div>
   </section>
 
   <section id="cpulse">
     <h2 data-jump="College Pulse">College Pulse</h2>
-    <p class="note">Our Pulse rating on college players: production per minute (points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, divided by minutes). Players with 20+ minutes a game. <span class="tag pro">Prospect</span> rows are on our Draft Board.</p>
+    <p class="note">Our Pulse rating on college players: production per minute (points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, divided by minutes). Players with 20+ minutes a game. <span class="tag pro">Prospect</span> rows are in The Incubator.</p>
     <div class="row"><span class="seg" id="cpSeg"></span></div>
     <div class="card scroll" id="cpTable"></div>
     <div class="card box" id="cpPros" style="margin-top:10px"></div>
@@ -268,13 +268,13 @@
   </section>
 
   <section id="askc">
-    <h2 data-jump="Ask">Ask the Geek: college</h2>
+    <h2 data-jump="Oracle">The Oracle: college</h2>
     <p class="note">Ask about college players, teams, the polls and the bubble. It answers from this page's data.</p>
     <div class="card askbox"><form id="askForm"><input id="askIn" placeholder="Which college players average 20 and 10?"><button type="submit">Ask</button></form>
       <div class="ex" id="askEx"></div><div id="askOut"></div></div>
   </section>
 
-  <footer>Scores, polls and stats from ESPN, updated with the site's daily update; the team picker loads live from ESPN. Power ratings, the bubble and the Player of the Year race are our own math, not the NCAA's or the voters'. Draft ranks from our Draft Board.</footer>
+  <footer>Scores, polls and stats from ESPN, updated with the site's daily update; the team picker loads live from ESPN. Power ratings, the bubble and the Player of the Year race are our own math, not the NCAA's or the voters'. Draft ranks from The Incubator.</footer>
 </main>
 
 <script src="nav.js"></script>
@@ -342,7 +342,7 @@ function drawPros(){
     const s = p.season || {}, l = p.last, rk = rankOf(p.team);
     const form = p.l5pts != null && s.pts != null ? (p.l5pts - s.pts >= 2 ? `<span class="form up">▲ heating up: ${f1(p.l5pts)} pts in his last 5</span>` : s.pts - p.l5pts >= 2 ? `<span class="form dn">▼ cooling off: ${f1(p.l5pts)} pts in his last 5</span>` : "") : "";
     return `<div class="card p"><img class="ph" src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div>
-      <div class="hd"><span class="dr" title="Our Draft Board rank">#${p.rank}</span><b>${esc(p.name)}</b></div>
+      <div class="hd"><span class="dr" title="Our rank in The Incubator">#${p.rank}</span><b>${esc(p.name)}</b></div>
       <div class="sch">${logo(p.team, "")}${rk ? `<span class="rk">${rk}</span>` : ""}${tn(p.team)} · ${esc([p.pos, p.ht, p.age].filter(Boolean).join(" · "))}</div>
       ${p.season ? `<div class="ln"><div><span>PTS</span><b>${f1(s.pts)}</b></div><div><span>REB</span><b>${f1(s.reb)}</b></div><div><span>AST</span><b>${f1(s.ast)}</b></div><div><span>FG%</span><b>${f1(s.fgp)}</b></div><div><span>3P%</span><b>${f1(s.tpp)}</b></div></div>` : `<div class="last">No stats yet this season.</div>`}
       ${l ? `<div class="last">Last game: <b>${esc(l.res)} ${esc(l.score)}</b> ${esc(l.at)} ${esc(l.opp)} · <b>${l.pts ?? 0} pts, ${l.reb ?? 0} reb, ${l.ast ?? 0} ast</b> (${esc(l.fg)} FG, ${l.min ?? 0} min)</div>` : ""}
@@ -387,7 +387,7 @@ function drawBest(){
   $("bestList").innerHTML = B.lines.slice(0, 10).map((x, i) => {
     const bits = [[x.pts, "PTS"], [x.reb, "REB"], [x.ast, "AST"], [x.stl, "STL"], [x.blk, "BLK"]].filter(([v], j) => j < 3 || v >= 2).map(([v, l]) => `${v} ${l}`).join(" · ");
     return `<div class="bl"><span class="n">${i + 1}</span><img class="ph" src="${esc(head(x.id))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div><div>${x.pro ? `<span class="tag pro" title="Our Draft Board rank">#${x.pro} prospect</span> ` : ""}<b>${esc(x.name)}</b> <small>${tn(x.team)} ${x.win ? "beat" : "lost to"} ${tn(x.opp)} ${esc(x.score)}</small></div>
+      <div><div>${x.pro ? `<span class="tag pro" title="Our rank in The Incubator">#${x.pro} prospect</span> ` : ""}<b>${esc(x.name)}</b> <small>${tn(x.team)} ${x.win ? "beat" : "lost to"} ${tn(x.opp)} ${esc(x.score)}</small></div>
       <div class="st">${bits}</div><small>${esc(x.fg)} FG · ${esc(x.tp)} 3PT · ${esc(x.ft)} FT · ${x.min} min${x.tov ? ` · ${x.tov} TO` : ""}</small></div>
       <div class="bp">${x.prod}<small>Prod</small></div></div>`; }).join("");
 }
@@ -548,7 +548,7 @@ function drawPickem(){
   const S = D.showcase, M = window.MyPicks && MyPicks.college;
   if(!S || !S.games.length || !M){ $("pkGames").innerHTML = `<div class="card empty">No Saturday games lined up yet. They show up once the week's schedule and lines are out.</div>`; drawMine(); return; }
   const day = new Date(S.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
-  $("pkNote").innerHTML = `The 5 biggest college games on <b>${esc(day)}</b>. Pick the winner, the spread or both (they don't use your NBA picks). Points go to your bank in <a href="rotation.html" style="color:var(--court)">The Game</a>: a right winner pays 25 × its odds, a right spread 25, and all 5 games right is a <b>Perfect Saturday</b> (+${M.PERFECT}). <span class="badge21">21+ · for fun and information only</span>`;
+  $("pkNote").innerHTML = `The 5 biggest college games on <b>${esc(day)}</b>. Pick the winner, the spread or both (they don't use your NBA picks). Points go to your bank in <a href="rotation.html" style="color:var(--court)">The Holo Vault</a>: a right winner pays 25 × its odds, a right spread 25, and all 5 games right is a <b>Perfect Saturday</b> (+${M.PERFECT}). <span class="badge21">21+ · for fun and information only</span>`;
   const ab = id => T(id).abbr || T(id).name, odd = v => v == null ? "" : v > 0 ? "+" + v : String(v);
   $("pkGames").innerHTML = S.games.map(g => { const lock = MyPicks.started(g.date), O = M.options(g);
     const btn = o => { const cur = M.pickOf(g.id, o.type), on = cur && cur.side === o.side;
