@@ -241,7 +241,7 @@ def best_night(today, prev, pros_by_id):
     return prev
 
 
-def players_pool():
+def players_pool(d1):
     """Season averages for the top scorers, rebounders and passers (enough for leaderboards and Ask)."""
     pool = {}
     sorts = [("offensive.avgPoints", 8), ("general.avgRebounds", 2), ("offensive.avgAssists", 2), ("defensive.avgBlocks", 1), ("defensive.avgSteals", 1)]
@@ -260,11 +260,12 @@ def players_pool():
                     row.update(dict(zip(cats.get(c.get("name")) or [], c.get("totals") or c.get("values") or [])))
                 r = {k: num(row.get(n)) for k, n in (("gp", "gamesPlayed"), ("min", "avgMinutes"), ("pts", "avgPoints"), ("reb", "avgRebounds"), ("ast", "avgAssists"),
                                                      ("stl", "avgSteals"), ("blk", "avgBlocks"), ("tov", "avgTurnovers"), ("fgp", "fieldGoalPct"), ("tpp", "threePointFieldGoalPct"),
-                                                     ("ftp", "freeThrowPct"), ("tpm", "avgThreePointFieldGoalsMade"), ("dd", "doubleDouble"))}
-                if not r["gp"] or not r["min"]:
+                                                     ("ftp", "freeThrowPct"), ("tpm", "avgThreePointFieldGoalsMade"), ("dd", "doubleDouble"),
+                                                     ("fga", "avgFieldGoalsAttempted"), ("tpa", "avgThreePointFieldGoalsAttempted"), ("fta", "avgFreeThrowsAttempted"))}
+                if not r["gp"] or not r["min"] or str(ath.get("teamId") or "") not in d1:
                     continue
                 pool[aid] = {"id": aid, "name": ath.get("displayName") or "", "team": str(ath.get("teamId") or ""),
-                             "pos": ((ath.get("position") or {}).get("abbreviation") or ""), **{k: round(v, 1) if v is not None else None for k, v in r.items()}}
+                             "pos": ((ath.get("position") or {}).get("abbreviation") or ""), **{k: (int(v) if k in ("gp", "dd") else round(v, 1)) if v is not None else None for k, v in r.items()}}
     return list(pool.values())
 
 
@@ -414,7 +415,7 @@ def main():
     pros = prospects(team_list)
     results, upcoming, protv = games(today, {p["team"] for p in pros})
     best = best_night(today, prev.get("best"), {p["espn"]: p["rank"] for p in pros})
-    pool = players_pool()
+    pool = players_pool(d1)
     confs = standings()
     R = ratings(season_games(today, d1))
     out = {"updatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "today": today.isoformat(),

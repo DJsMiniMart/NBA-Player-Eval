@@ -422,10 +422,110 @@ async function statQuery(raw, p, teams){
   const byPlayer = table("Most seasons", P.slice(0, 10).map((x, i) => [i + 1, link(x), `<b>${x.n}</b>`, `<small>${esc(x.yrs.slice().sort().slice(0, 4).join(", "))}${x.n > 4 ? "…" : ""}</small>`]));
   return {html: `<p class="ask-a">${head}</p>${most && !career ? byPlayer + tbl("Every season", hits) : tbl(career ? "Careers" : "Every season", hits) + (!career && P.length > 1 && P[0].n > 1 && P.length < hits.length ? `<details class="ask-more"><summary>By player</summary>${byPlayer}</details>` : "")}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "NBA History"};
 }
+/* ---------- college (The Test Tube's data) ---------- */
+const CW8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 2], ["blk", 2], ["tov", -2]];
+const cprod = r => CW8.reduce((a, [k, w]) => a + (r[k] || 0) * w, 0);
+const cpulse = r => r && r.min ? cprod(r) / r.min : null;
+const CMAP = {pts: "pts", trb: "reb", ast: "ast", stl: "stl", blk: "blk", tov: "tov", mp: "min", fg3: "tpm", fgp: "fgp", fg3p: "tpp", ftp: "ftp"};
+const CONFQ = [[/\bsec\b|southeastern/, "sec"], [/big ten|big 10\b|b1g/, "big10"], [/big 12|big twelve/, "big12"], [/\bacc\b|atlantic coast/, "acc"], [/big east/, "bige"],
+  [/mountain west/, "mwest"], [/west coast|\bwcc\b/, "wcc"], [/atlantic 10|\ba 10\b/, "atl10"], [/\bamerican\b|\baac\b/, "American"], [/missouri valley|\bmvc\b/, "mvc"], [/pac 12/, "pac12"], [/big sky/, "bsky"], [/ivy/, "ivy"], [/\bmaac\b|metro atlantic/, "Metro"]];
+const COLLEGE_WORDS = /\b(college|colleges|ncaa|ncaab|cbb|freshm[ae]n|test tube|march madness|bubble|ap poll|coaches poll|top 25|wooden|naismith|last four in|first four out)\b/;
+async function collegeAnswer(raw, q, forced){
+  const C = await get("college.json"); if(!C || !C.teams) return null;
+  const T = id => C.teams[id] || {name: "?"}, R = C.ratings || {}, P = (C.players || []).filter(r => R[r.team]);
+  const ap = C.polls && C.polls[0], rankOf = id => { const r = ap && ap.ranks.find(x => x.team === id); return r ? r.rank : null; };
+  const tl = id => `<a href="college.html#team=${esc(id)}">${esc(T(id).name)}</a>`;
+  const cq = q.replace(/\b(college|ncaa|ncaab|cbb|mens|men s|basketball|hoops)\b/g, " ").replace(/\s+/g, " ").trim();
+  // a team: "Kansas", "Kansas Jayhawks", "UConn"
+  let team = null, tlen = 0;
+  Object.entries(C.teams).filter(([id, t]) => t.conf || R[id]).forEach(([id, t]) => { [`${t.name} ${t.nick}`, t.name].forEach(k => { const f = fold(k);
+      if(f.length >= 3 && f.length > tlen && new RegExp(`\\b${f}s?\\b`).test(cq)){ team = id; tlen = f.length; } });
+    // abbreviations only when typed in capitals ("UNC", "BYU"), so "how" and "most" aren't schools
+    if(!team && t.abbr && t.abbr.length >= 3 && new RegExp(`\\b${t.abbr.replace(/[^A-Z0-9&]/g, "")}\\b`).test(String(raw))){ team = id; tlen = t.abbr.length; } });
+  // a player: pool, prospects and last night's best lines
+  const people = new Map(); P.forEach(r => people.set(r.id, r));
+  (C.prospects || []).forEach(p => { if(!people.has(p.espn) && p.season) people.set(p.espn, Object.assign({id: p.espn, name: p.name, team: p.team, pos: p.pos}, p.season)); });
+  let pl = null; people.forEach(r => { const f = fold(r.name); if(f.length > 6 && new RegExp(`\\b${f}s?\\b`).test(cq) && (!pl || f.length > fold(pl.name).length)) pl = r; });
+  if(!pl){ const last = cq.split(" "); people.forEach(r => { const ln = fold(r.name).split(" ").slice(-1)[0]; if(forced && ln.length > 5 && last.includes(ln) && (C.prospects || []).some(p => p.espn === r.id)) pl = pl || r; }); }
+  if(pl && team && fold(pl.name).includes(fold(T(team).name))) team = null;   // "Cameron Boozer" is a player, not a school
+  if(!forced && !team && !pl && !COLLEGE_WORDS.test(q)) return null;
+  const more = {href: team ? `college.html#team=${team}` : "college.html", more: team ? `${T(team).name} on The Test Tube` : "The Test Tube"};
+  const line = r => `<b>${f1(r.pts)}</b> pts · <b>${f1(r.reb)}</b> reb · <b>${f1(r.ast)}</b> ast · ${f1(r.stl)} stl · ${f1(r.blk)} blk${r.fgp != null ? ` · ${f1(r.fgp)} FG%` : ""}`;
+  const gmax = Math.max(1, ...P.map(r => r.gp || 0)), qual = r => (r.gp || 0) >= Math.max(3, .6 * gmax) && (r.min || 0) >= 15;
+  const note = `<p class="ask-n">College numbers cover the top ${P.length} players by scoring, rebounding, assists, blocks and steals (from ESPN, updated daily). Per-game leaders need 60% of the games and 15+ minutes.</p>`;
+  // the bubble
+  if(/bubble|last four|first four|next four|projected field|in the field|tournament field|make the tournament|seed/.test(cq) && C.bubble){
+    const B = C.bubble, li = x => `${tl(x.team)} (${x.w}-${x.l})`;
+    if(team){ const s = B.seeds.find(x => x.team === team), at = k => B[k].some(x => x.team === team);
+      const st = at("lastIn") ? "one of the last four in" : at("byes") ? "one of the last four byes" : at("firstOut") ? "one of the first four out" : at("nextOut") ? "one of the next four out" : s ? `a projected <b>${s.seed} seed</b>${s.how === "auto" ? " (as its conference's auto bid)" : ""}` : "not in our projected field";
+      return Object.assign({html: `<p class="ask-a">${tl(team)} is ${st} in our ${B.field}-team projection.</p><p class="ask-n">Our math (power rating, record, wins over top-50 teams, bad losses), not the committee's.</p>`}, more); }
+    return Object.assign({html: `<p class="ask-a">Our ${B.field}-team projection, right on the bubble:</p>` + table("Last four in", B.lastIn.map((x, i) => [i + 1, li(x), `<small>power #${x.rk} · ${x.t50} vs top 50</small>`]))
+      + table("First four out", B.firstOut.map((x, i) => [i + 1, li(x), `<small>power #${x.rk} · ${x.t50} vs top 50</small>`])) + `<p class="ask-n">Our math (power rating, record, wins over top-50 teams, bad losses), not the committee's.</p>`}, {href: "college.html#bubble", more: "Bubble watch"});
+  }
+  // conference standings
+  const cf = CONFQ.find(([re]) => re.test(cq)); const conf = cf && (C.confs || []).find(c => c.id === cf[1]);
+  if(conf && !pl && (!team || /standings|leads?|leading|first|best|top|who/.test(cq))){
+    const lead = conf.rows[0];
+    return Object.assign({html: `<p class="ask-a">${tl(lead.team)} leads the ${esc(conf.short)} at <b>${lead.cw}-${lead.cl}</b> in conference play (${lead.w}-${lead.l} overall).</p>` + table(`${conf.name} standings`, conf.rows.map((r, i) => [i + 1, tl(r.team), `<b>${r.cw}-${r.cl}</b> <small>conf</small>`, `${r.w}-${r.l} <small>overall</small>`]))}, {href: "college.html#confs", more: "Conference standings"});
+  }
+  // the polls
+  if(!team && /number 1|no 1|\#1|top 25|top ten|top 10 teams|poll|rankings|ranked teams|best team|top team/.test(cq) && ap){
+    const top = ap.ranks[0];
+    return Object.assign({html: `<p class="ask-a">${tl(top.team)} is No. 1 in the ${esc(ap.name)} (${esc(top.rec)}${top.fpv ? `, ${top.fpv} first-place votes` : ""}).</p>` + table(ap.name, ap.ranks.slice(0, 25).map(r => [r.rank, tl(r.team), esc(r.rec), `<small>${r.pts} pts</small>`]))}, {href: "college.html#top25", more: "Top 25"});
+  }
+  // player of the year race
+  if(/player of (the )?year|\bpoy\b|wooden|naismith|best player/.test(cq)){
+    const L = P.filter(r => qual(r) && (r.min || 0) >= 22).map(r => { const t = R[r.team], tg = t ? t.w + t.l : r.gp, wp = t && tg ? t.w / tg : .5; return {r, s: cprod(r) * (.75 + .5 * wp) * Math.min(1, (r.gp || 0) / Math.max(1, .85 * tg))}; }).sort((a, b) => b.s - a.s).slice(0, 5);
+    if(L.length) return Object.assign({html: `<p class="ask-a">By our numbers, <b>${esc(L[0].r.name)}</b> (${tl(L[0].r.team)}) leads the Player of the Year race.</p>` + table("Player of the Year race", L.map((x, i) => [i + 1, `${esc(x.r.name)} <small>${tl(x.r.team)}</small>`, `<span class="ask-line">${line(x.r)}</span>`])) + `<p class="ask-n">Production per game, boosted for team record. Not a prediction of the voters.</p>`}, {href: "college.html#poy", more: "Player of the Year race"});
+  }
+  // thresholds: "average 20 and 10", "15 points and 5 assists"
+  const qq = qnorm(raw), TH = thresholds(qq).filter(t => CMAP[(t.s || t.p).k]);
+  if(TH.length && !pl){
+    const v = (r, t) => r[CMAP[(t.s || t.p).k]];
+    let hits = P.filter(r => qual(r) && TH.every(t => { const x = v(r, t); return x != null && (t.c === "<" ? x < t.v : x >= t.v - 1e-9); }));
+    if(team) hits = hits.filter(r => r.team === team);
+    hits.sort((a, b) => (v(b, TH[0]) || 0) - (v(a, TH[0]) || 0));
+    const desc = TH.map(t => t.p ? `${t.c === "<" ? "under " : ""}${t.v}% ${t.p.name.replace(" %", "")}` : `${t.c === "<" ? "under " : ""}${t.v}${t.c === "<" ? "" : "+"} ${t.s.name}`).join(" and ");
+    return Object.assign({html: `<p class="ask-a"><b>${hits.length}</b> college player${hits.length === 1 ? "" : "s"}${team ? ` at ${tl(team)}` : ""} ${hits.length === 1 ? "is" : "are"} averaging ${esc(desc)} this season.</p>` + (hits.length ? table("This season", hits.slice(0, 25).map((r, i) => [i + 1, `${esc(r.name)} <small>${tl(r.team)}</small>`, `<span class="ask-line">${line(r)}</span>`])) : "") + note}, more);
+  }
+  // leaders: "who leads college basketball in assists", "best college pulse"
+  const st = /pulse/.test(cq) ? {k: "pulse", lab: "Pulse", name: "Pulse"} : (() => { const S = (/percent|percentage|pct|shoot/.test(qq) && QPCT.find(x => new RegExp(`\\b(?:${x.re})\\b`).test(qq))) || QSTAT.find(x => x.k !== "g" && new RegExp(`\\b(?:${x.re})\\b`).test(qq)); return S && CMAP[S.k] ? {k: CMAP[S.k], lab: S.lab, name: S.name} : null; })();
+  if(st && !pl && (/lead|leader|most|top|best|highest|who has|fewest|lowest/.test(cq) || forced)){
+    const val = r => st.k === "pulse" ? ((r.min || 0) >= 20 ? cpulse(r) : null) : r[st.k];
+    const low = /fewest|lowest|worst/.test(cq), pct = /^(fgp|tpp|ftp)$/.test(st.k);
+    const vol = {fgp: r => r.fga == null ? (r.pts || 0) >= 8 : r.fga >= 6, tpp: r => r.tpa == null ? (r.tpm || 0) >= 1.5 : r.tpa >= 3, ftp: r => r.fta == null ? (r.pts || 0) >= 10 : r.fta >= 2.5};
+    let list = P.filter(r => qual(r) && val(r) != null && (!pct || vol[st.k](r)));
+    if(team) list = list.filter(r => r.team === team);
+    list.sort((a, b) => low ? val(a) - val(b) : val(b) - val(a));
+    if(!list.length) return null;
+    const fmt = r => st.k === "pulse" ? val(r).toFixed(2) : f1(val(r));
+    return Object.assign({html: `<p class="ask-a"><b>${esc(list[0].name)}</b> (${tl(list[0].team)}) ${low ? "has the fewest" : "leads"}${team ? ` ${esc(T(team).name)}` : " college basketball"} in ${esc(st.name)}${st.k === "pulse" || pct ? "" : " per game"}: <b>${fmt(list[0])}</b>.</p>` + table(`${st.lab} leaders`, list.slice(0, 15).map((r, i) => [i + 1, `${esc(r.name)} <small>${tl(r.team)}</small>`, `<b>${fmt(r)}</b>`])) + note}, more);
+  }
+  // a player
+  if(pl){
+    const pr = (C.prospects || []).find(p => p.espn === pl.id), last = pr && pr.last;
+    return Object.assign({html: `<p class="ask-a"><b>${esc(pl.name)}</b> (${tl(pl.team)}${pl.pos ? ", " + esc(pl.pos) : ""})${pr ? `, <b>#${pr.rank}</b> on our Draft Board,` : ""} is averaging ${line(pl)} in ${pl.gp} games (${f1(pl.min)} min). Pulse: <b>${cpulse(pl) != null ? cpulse(pl).toFixed(2) : "—"}</b>.</p>${last ? `<p class="ask-n">Last game: ${esc(last.res)} ${esc(last.score)} ${esc(last.at)} ${esc(last.opp)}: ${last.pts ?? 0} pts, ${last.reb ?? 0} reb, ${last.ast ?? 0} ast.</p>` : ""}`}, pr ? {href: "college.html#prospects", more: "Future picks"} : more);
+  }
+  // a team
+  if(team){
+    let row = null, cf2 = null, place = 0; (C.confs || []).forEach(c => c.rows.forEach((r, i) => { if(r.team === team){ row = r; cf2 = c; place = i + 1; } }));
+    const r = R[team], rk = rankOf(team), pros = (C.prospects || []).filter(p => p.team === team);
+    const next = (C.upcoming || []).concat(C.protv || []).filter(g => g.home.team === team || g.away.team === team).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+    const B = C.bubble, s = B && B.seeds.find(x => x.team === team);
+    const bits = [row ? `${tl(team)} is <b>${row.w}-${row.l}</b> (${row.cw + row.cl ? `${row.cw}-${row.cl} in the ${esc(cf2.short)}, ${ord(place)} place` : `${esc(cf2.short)} play hasn't started`})` : `${tl(team)}${r ? ` is <b>${r.w}-${r.l}</b> against Division I teams` : ""}`,
+      rk ? `ranked <b>No. ${rk}</b> in the AP poll` : "unranked in the AP poll"];
+    return Object.assign({html: `<p class="ask-a">${bits.join(", ")}.${r ? ` Our power rating has them <b>${ord(r.rk)}</b> of ${Object.keys(R).length}${s ? `, a projected ${s.seed} seed` : B ? ", outside our projected field" : ""}.` : ""}</p>`
+      + (next ? `<p class="ask-n">Next: ${new Date(next.date).toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"})} ${next.home.team === team ? "vs" : "at"} ${tl(next.home.team === team ? next.away.team : next.home.team)}${next.tv ? " on " + esc(next.tv) : ""}.</p>` : "")
+      + (pros.length ? `<p class="ask-n">Draft prospects: ${pros.map(p => `#${p.rank} ${esc(p.name)}`).join(", ")}.</p>` : "")}, more);
+  }
+  return null;
+}
 /* ---------- the router ---------- */
-async function answer(raw){
-  if(!looksLikeQuestion(raw)) return null;
+async function answer(raw, opts){
+  const forced = !!(opts && opts.college);
+  if(!forced && !looksLikeQuestion(raw)) return null;
   let q = fold(String(raw).replace(/%/g, " percent ").replace(/-/g, " ")).replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
+  if(forced || COLLEGE_WORDS.test(q)){ const c = await collegeAnswer(raw, q, true); if(c || forced) return c; }
   Object.entries(PALIAS).forEach(([k, v]) => { q = q.replace(new RegExp(`\\b${k}\\b`, "g"), v); });
   const teams = teamIn(q);
   if(/\b(draft|prospect|mock|big board|number one pick|no 1 pick|first pick)\b/.test(q) && !/drafted|draft pick history/.test(q)) return draftAnswer();
@@ -459,7 +559,7 @@ async function answer(raw){
   // team: next game, record, injuries
   if(teams[0]) return teamAnswer(q, teams[0]);
   if(p) return playerLine(p);
-  return null;
+  return collegeAnswer(raw, q, false);   // a college team or player by name
 }
 const CSS = `.ask{padding:10px 12px 12px;border-bottom:1px solid var(--line,#dde2ea);font:14px/1.45 Inter,system-ui,sans-serif;}
 .ask .ask-k{font:700 10.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--accent,#C8102E);margin-bottom:4px;}
@@ -475,6 +575,6 @@ const CSS = `.ask{padding:10px 12px 12px;border-bottom:1px solid var(--line,#dde
 .ask .ask-go{display:inline-block;margin-top:8px;font-weight:600;font-size:13px;}
 .ask.none{color:var(--dim,#5b6475);font-size:13px;}`;
 function css(){ if(document.getElementById("askCss")) return; const s = document.createElement("style"); s.id = "askCss"; s.textContent = CSS; document.head.appendChild(s); }
-const EXAMPLES = ["How many players averaged 25, 10 and 8 in a season?", "Who has won the most MVPs?", "Who leads the league in 3-pointers?", "When do the Lakers play next?", "What's the best record in the East?", "Is Haliburton hurt?", "How is Wembanyama doing?", "Who won the 2016 title?", "Most career assists"];
+const EXAMPLES = ["How many players averaged 25, 10 and 8 in a season?", "Who has won the most MVPs?", "Who leads the league in 3-pointers?", "When do the Lakers play next?", "What's the best record in the East?", "Is Haliburton hurt?", "How is Wembanyama doing?", "Who won the 2016 title?", "Most career assists", "Who leads college basketball in scoring?"];
 window.Ask = {looksLikeQuestion, answer, css, EXAMPLES};
 })();

@@ -73,50 +73,176 @@
   .form{font-weight:700;} .form.up{color:var(--good);} .form.dn{color:var(--bad);}
   .empty{padding:18px;color:var(--dim);}
   footer{color:var(--dim);font-size:12px;padding:26px 0 40px;}
+  .tm{cursor:pointer;} .tm:hover{color:var(--court);text-decoration:underline;}
+  /* team picker */
+  .pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;}
+  .pick input{font:inherit;padding:8px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;min-width:260px;}
+  .pick input::placeholder{color:rgba(255,255,255,.7);}
+  .pick label{font-weight:700;font-size:13px;}
+  #teamBox:empty{display:none;} #teamSec{scroll-margin-top:120px;}
+  .tb{padding:16px;} .tb-hd{display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+  .tb-hd img{width:64px;height:64px;object-fit:contain;} .tb-hd h3{margin:0;font:700 30px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;}
+  .tb-hd .sub{color:var(--dim);font-size:13px;margin-top:3px;} .tb-x{margin-left:auto;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;} .chips div{background:var(--row);border-radius:9px;padding:6px 11px;font-size:12px;color:var(--dim);} .chips b{display:block;color:var(--ink);font:700 19px/1.1 "Barlow Condensed",sans-serif;}
+  .tb-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:12px;} .tb h4{margin:6px 0 6px;font:700 17px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.4px;}
+  .sl{display:grid;grid-template-columns:62px 18px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .sl img{width:18px;height:18px;object-fit:contain;} .sl .d{color:var(--dim);font-size:11.5px;} .sl .r{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;} .W{color:var(--good);} .L{color:var(--bad);}
+  /* tables */
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--dim);text-align:right;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  .tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap;} .tbl th.l,.tbl td.l{text-align:left;}
+  .tbl td.l{max-width:220px;overflow:hidden;text-overflow:ellipsis;} .tbl img{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:5px;}
+  .tbl tr.pro td{background:rgba(29,66,138,.07);} .tbl td.hi{font-weight:700;color:var(--lab2);}
+  @media (prefers-color-scheme: dark){ .tbl td.hi{color:#63e6be;} .tbl tr.pro td{background:rgba(122,162,255,.09);} }
+  .scroll{overflow-x:auto;}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;}
+  .box{padding:12px 14px;} .box h4{margin:0 0 6px;font:700 17px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.4px;}
+  .li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;} .li:last-child{border-bottom:0;} .li .grow{flex:1;min-width:0;} .li small{color:var(--dim);}
+  /* best lines */
+  .bl{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);}
+  .bl:last-child{border-bottom:0;} .bl .n{font:700 20px "Barlow Condensed",sans-serif;color:var(--dim);text-align:right;}
+  .bl .ph{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:var(--row);}
+  .bl .st{font:700 17px "Barlow Condensed",sans-serif;} .bl small{color:var(--dim);font-size:11.5px;}
+  .bl .bp{font:700 22px "Barlow Condensed",sans-serif;color:var(--lab2);text-align:right;} .bl .bp small{display:block;font:600 10px Inter,sans-serif;text-transform:uppercase;}
+  /* POY */
+  .poy{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;}
+  .poy .card{padding:12px;position:relative;} .poy .pn{position:absolute;top:8px;right:12px;font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--line);}
+  .poy .ph{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:var(--row);}
+  .poy b{display:block;font-size:15px;margin-top:6px;} .poy .why{color:var(--dim);font-size:12px;margin-top:4px;}
+  /* prospect TV */
+  .tv{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;}
+  .tv:last-child{border-bottom:0;} .tv .w{color:var(--dim);font-size:12px;font-weight:600;} .tv .m img{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin:0 4px;}
+  .tv .who{color:var(--court);font-size:12px;margin-top:2px;} .tv .ch{font-weight:700;font-size:12px;text-align:right;}
+  .tv.pvp{background:linear-gradient(90deg,rgba(240,140,0,.12),transparent 60%);}
+  /* bubble */
+  .bub{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;}
+  .bub .box h4 small{font:600 11px Inter,sans-serif;color:var(--dim);text-transform:none;letter-spacing:0;margin-left:4px;}
+  .seeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px;padding:10px 14px;}
+  .seeds .sd{display:flex;gap:6px;align-items:center;font-size:12.5px;} .seeds .sd b{min-width:20px;font:700 16px "Barlow Condensed",sans-serif;color:var(--dim);}
+  .seeds .sd img{width:18px;height:18px;object-fit:contain;} .seeds .sd span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .early{background:rgba(240,140,0,.12);border:1px solid rgba(240,140,0,.35);border-radius:9px;padding:7px 11px;font-size:12.5px;margin-bottom:10px;}
+  /* bracket */
+  .brk{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px;}
+  .brk .col h5{margin:0 0 6px;font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);}
+  .mu{padding:6px 9px;margin-bottom:7px;font-size:12.5px;} .mu .s{display:flex;gap:6px;align-items:center;padding:2px 0;} .mu .s .sd{min-width:18px;color:var(--dim);font-weight:700;}
+  .mu .s img{width:16px;height:16px;object-fit:contain;} .mu .s .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .mu .s.lose{opacity:.5;} .mu .s b{font-variant-numeric:tabular-nums;}
+  .mu.pro{border-color:var(--court);} .mu.up{border-color:var(--fizz);box-shadow:0 0 0 1px var(--fizz) inset;}
+  /* ask */
+  .askbox{padding:12px 14px;} .askbox form{display:flex;gap:8px;} .askbox input{flex:1;font:inherit;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
+  .askbox .ex{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;} .askbox .ex button{font-size:12px;padding:4px 10px;border-radius:999px;}
+  #askOut .ask{padding:10px 0 0;border:0;}
+  @media (max-width:820px){ .tb-grid{grid-template-columns:1fr;} .tv{grid-template-columns:90px minmax(0,1fr);} .tv .ch{grid-column:2;text-align:left;} .pick input{min-width:0;flex:1;} }
   @media (max-width:720px){ .poll{grid-template-columns:1fr;} h1{font-size:38px;} .pr{grid-template-columns:26px 26px minmax(0,1fr) auto 38px;} }
 </style>
 </head>
 <body>
-<div class="band"><div class="wrap band-in">
+<div class="band" data-jumps-after><div class="wrap band-in">
   <div class="eyebrow">College hoops at a glance</div>
   <h1>The Test <span>Tube</span></h1>
   <div class="meta">Where the next wave of NBA players is cooking: the polls, the week's biggest games, the upsets and how the top draft prospects are playing. <span id="upd"></span></div>
   <div class="pulse" id="pulse"></div>
+  <form class="pick" id="pickForm" autocomplete="off"><label for="pickIn">Pick a team</label><input id="pickIn" list="teamList" placeholder="Type a school: Duke, Kansas, Gonzaga…"><datalist id="teamList"></datalist><button type="submit">Go</button></form>
 </div></div>
 
 <main class="wrap">
+  <section id="teamSec" hidden><div class="card" id="teamBox"></div></section>
+
+  <section id="madness" hidden>
+    <h2 data-jump="March Madness">March Madness</h2>
+    <p class="note">The NCAA tournament, round by round. <span class="tag up">Upset</span> a seed 3+ lines lower won · <span class="tag pro">Prospect</span> a team with a top draft prospect.</p>
+    <div class="row"><span class="seg" id="regSeg"></span></div>
+    <div id="mmUpsets"></div>
+    <div class="brk" id="bracket"></div>
+  </section>
+
   <section id="top25">
-    <h2>Top 25</h2>
+    <h2 data-jump="Top 25">Top 25</h2>
     <div class="row"><span class="seg" id="pollSeg"></span><span class="note" id="pollNote" style="margin:0"></span></div>
     <div class="card" id="poll"><div class="empty">Loading…</div></div>
   </section>
 
+  <section id="movers">
+    <h2 data-jump="Poll movers">Poll movers</h2>
+    <p class="note">Who climbed, who slid and who's next in line, from this week's AP poll.</p>
+    <div class="two" id="mov"></div>
+  </section>
+
   <section id="week">
-    <h2>Big games this week</h2>
+    <h2 data-jump="Big games">Big games this week</h2>
     <p class="note">Games with a ranked team or a top draft prospect, biggest first (two ranked teams beats one). Times are in your time zone.</p>
     <div class="games" id="upcoming"></div>
     <div class="more" id="upMore"></div>
   </section>
 
+  <section id="protv">
+    <h2 data-jump="Prospect TV">Prospect TV</h2>
+    <p class="note">When and where to watch the top draft prospects this week. <span class="tag up">Prospect vs prospect</span> games put two of them on the same floor.</p>
+    <div class="card" id="tv"></div>
+    <div class="more" id="tvMore"></div>
+  </section>
+
   <section id="results">
-    <h2>Last 3 days</h2>
+    <h2 data-jump="Results">Last 3 days</h2>
     <p class="note">Every game with a ranked team. <span class="tag up">Upset</span> means a ranked team lost to an unranked team or one ranked 8+ spots lower.</p>
     <div class="games" id="res"></div>
     <div class="more" id="resMore"></div>
   </section>
 
+  <section id="best">
+    <h2 data-jump="Best lines">Best performances</h2>
+    <p class="note" id="bestNote">The best stat lines in the country from the latest night of games, ranked by production (points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, the Pulse weights).</p>
+    <div class="card" id="bestList"></div>
+  </section>
+
   <section id="prospects">
-    <h2>Future picks</h2>
+    <h2 data-jump="Future picks">Future picks</h2>
     <p class="note">The top college players on our <a href="draft.html" style="color:var(--court)">2027 Draft Board</a>: season averages, their last game, and whether they're heating up (last 5 games vs their season).</p>
     <div class="pros" id="pros"></div>
     <div class="more" id="prosMore"></div>
   </section>
 
-  <footer>Scores, polls and stats from ESPN, updated with the site's daily update. Draft ranks from our Draft Board.</footer>
+  <section id="cpulse">
+    <h2 data-jump="College Pulse">College Pulse</h2>
+    <p class="note">Our Pulse rating on college players: production per minute (points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, divided by minutes). Players with 20+ minutes a game. <span class="tag pro">Prospect</span> rows are on our Draft Board.</p>
+    <div class="row"><span class="seg" id="cpSeg"></span></div>
+    <div class="card scroll" id="cpTable"></div>
+    <div class="card box" id="cpPros" style="margin-top:10px"></div>
+  </section>
+
+  <section id="poy">
+    <h2 data-jump="POY race">Player of the Year race</h2>
+    <p class="note">Our top 5 by the numbers: production per game, boosted for winning (team record) and docked for missed games. Not a prediction of the voters, just who the stats like.</p>
+    <div class="poy" id="poyList"></div>
+  </section>
+
+  <section id="confs">
+    <h2 data-jump="Standings">Conference standings</h2>
+    <p class="note">Sorted by conference record, then overall record. Power rank is our rating's rank among all Division I teams.</p>
+    <div class="row"><span class="seg" id="confSeg"></span><select id="confMore"></select></div>
+    <div class="card scroll" id="confTable"></div>
+  </section>
+
+  <section id="bubble">
+    <h2 data-jump="Bubble watch">Bubble watch</h2>
+    <p class="note" id="bubNote"></p>
+    <div id="bubEarly"></div>
+    <div class="bub" id="bubBoxes"></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Projected seed list (all <span id="bubN"></span> teams)</summary><div class="card seeds" id="bubSeeds" style="margin-top:8px"></div></details>
+  </section>
+
+  <section id="askc">
+    <h2 data-jump="Ask">Ask the Geek: college</h2>
+    <p class="note">Ask about college players, teams, the polls and the bubble. It answers from this page's data.</p>
+    <div class="card askbox"><form id="askForm"><input id="askIn" placeholder="Which college players average 20 and 10?"><button type="submit">Ask</button></form>
+      <div class="ex" id="askEx"></div><div id="askOut"></div></div>
+  </section>
+
+  <footer>Scores, polls and stats from ESPN, updated with the site's daily update; the team picker loads live from ESPN. Power ratings, the bubble and the Player of the Year race are our own math, not the NCAA's or the voters'. Draft ranks from our Draft Board.</footer>
 </main>
 
 <script src="nav.js"></script>
 <script src="jumps.js"></script>
+<script src="ask.js"></script>
 <script>
 (function(){
 "use strict";
@@ -126,6 +252,14 @@ const f1 = v => v == null ? "—" : (+v).toFixed(1);
 let D = null, POLL = 0, ALLUP = false, ALLRES = false, ALLPRO = false;
 const T = id => (D.teams[id] || {name: "?", logo: ""});
 const logo = (id, cls) => { const t = T(id); return t.logo ? `<img class="${cls || "logo"}" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ""; };
+const tn = (id, txt) => `<span class="tm" data-team="${esc(id)}">${esc(txt ?? T(id).name)}</span>`;
+const fold = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+const W8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 2], ["blk", 2], ["tov", -2]];
+const prod = r => W8.reduce((a, [k, w]) => a + (r[k] || 0) * w, 0);
+const pulseOf = r => r && r.min ? prod(r) / r.min : null;
+const f2 = v => v == null ? "—" : (+v).toFixed(2);
+const head = id => `https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${id}.png`;
+const PROS = () => new Map(D.prospects.map(p => [p.espn, p]));
 const rankOf = id => { const r = D.polls[0] && D.polls[0].ranks.find(x => x.team === id); return r ? r.rank : null; };
 const when = iso => { const d = new Date(iso), today = new Date(); const sameDay = (a, b) => a.toDateString() === b.toDateString(); const tm = new Date(today); tm.setDate(tm.getDate() + 1);
   const day = sameDay(d, today) ? "Today" : sameDay(d, tm) ? "Tomorrow" : d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
@@ -136,14 +270,14 @@ function drawPoll(){
   $("pollSeg").innerHTML = D.polls.map((p, i) => `<button data-poll="${i}" class="${i === POLL ? "on" : ""}">${esc(p.name)}</button>`).join("");
   $("pollNote").textContent = P.date ? `Released ${new Date(P.date + "T12:00:00").toLocaleDateString("en-US", {month: "long", day: "numeric"})}` : "";
   const mv = r => { if(!r.prev || r.prev > 25) return `<span class="mv nw">NEW</span>`; const d = r.prev - r.rank; return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv dn">▼${-d}</span>` : `<span class="mv">–</span>`; };
-  const half = Math.ceil(P.ranks.length / 2), col = list => list.map(r => `<div class="pr"><span class="n">${r.rank}</span>${logo(r.team)}<span class="t"><b>${esc(T(r.team).name)}</b><small>${r.pts.toLocaleString()} pts${r.fpv ? ` · ${r.fpv} first-place` : ""}</small></span><span class="rec">${esc(r.rec)}</span>${mv(r)}</div>`).join("");
+  const half = Math.ceil(P.ranks.length / 2), col = list => list.map(r => `<div class="pr"><span class="n">${r.rank}</span>${logo(r.team)}<span class="t"><b>${tn(r.team)}</b><small>${r.pts.toLocaleString()} pts${r.fpv ? ` · ${r.fpv} first-place` : ""}</small></span><span class="rec">${esc(r.rec)}</span>${mv(r)}</div>`).join("");
   $("poll").innerHTML = `<div class="poll"><div>${col(P.ranks.slice(0, half))}</div><div>${col(P.ranks.slice(half))}</div></div>
-    ${P.others.length ? `<div class="others"><b>Also receiving votes:</b> ${P.others.map(o => `${esc(T(o.team).name)} ${o.pts}`).join(", ")}</div>` : ""}`;
+    ${P.others.length ? `<div class="others"><b>Also receiving votes:</b> ${P.others.map(o => `${tn(o.team)} ${o.pts}`).join(", ")}</div>` : ""}`;
   $("pollSeg").querySelectorAll("[data-poll]").forEach(b => b.onclick = () => { POLL = +b.dataset.poll; drawPoll(); });
 }
 function side(s, done){
   const lose = done && !s.win;
-  return `<div class="side${lose ? " lose" : ""}">${logo(s.team)}<span class="nm">${s.rank ? `<span class="rk">${s.rank}</span>` : ""}${esc(T(s.team).name)}<small>${esc(s.rec)}</small></span>${s.score != null ? `<span class="sc">${s.score}</span>` : ""}</div>`;
+  return `<div class="side${lose ? " lose" : ""}">${logo(s.team)}<span class="nm">${s.rank ? `<span class="rk">${s.rank}</span>` : ""}${tn(s.team)}<small>${esc(s.rec)}</small></span>${s.score != null ? `<span class="sc">${s.score}</span>` : ""}</div>`;
 }
 const pros = () => new Set(D.prospects.map(p => p.team));
 function gameCard(g){
@@ -171,12 +305,215 @@ function drawPros(){
     const form = p.l5pts != null && s.pts != null ? (p.l5pts - s.pts >= 2 ? `<span class="form up">▲ heating up: ${f1(p.l5pts)} pts in his last 5</span>` : s.pts - p.l5pts >= 2 ? `<span class="form dn">▼ cooling off: ${f1(p.l5pts)} pts in his last 5</span>` : "") : "";
     return `<div class="card p"><img class="ph" src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div>
       <div class="hd"><span class="dr" title="Our Draft Board rank">#${p.rank}</span><b>${esc(p.name)}</b></div>
-      <div class="sch">${logo(p.team, "")}${rk ? `<span class="rk">${rk}</span>` : ""}${esc(T(p.team).name)} · ${esc([p.pos, p.ht, p.age].filter(Boolean).join(" · "))}</div>
+      <div class="sch">${logo(p.team, "")}${rk ? `<span class="rk">${rk}</span>` : ""}${tn(p.team)} · ${esc([p.pos, p.ht, p.age].filter(Boolean).join(" · "))}</div>
       ${p.season ? `<div class="ln"><div><span>PTS</span><b>${f1(s.pts)}</b></div><div><span>REB</span><b>${f1(s.reb)}</b></div><div><span>AST</span><b>${f1(s.ast)}</b></div><div><span>FG%</span><b>${f1(s.fgp)}</b></div><div><span>3P%</span><b>${f1(s.tpp)}</b></div></div>` : `<div class="last">No stats yet this season.</div>`}
       ${l ? `<div class="last">Last game: <b>${esc(l.res)} ${esc(l.score)}</b> ${esc(l.at)} ${esc(l.opp)} · <b>${l.pts ?? 0} pts, ${l.reb ?? 0} reb, ${l.ast ?? 0} ast</b> (${esc(l.fg)} FG, ${l.min ?? 0} min)</div>` : ""}
       ${form ? `<div class="last">${form}</div>` : ""}</div></div>`;
   }).join("") : `<div class="card empty">Prospect stats aren't in yet.</div>`;
   if($("proBtn")) $("proBtn").onclick = () => { ALLPRO = !ALLPRO; drawPros(); };
+}
+
+/* ---------- poll movers ---------- */
+function drawMovers(){
+  const P = D.polls[0]; if(!P){ $("mov").innerHTML = `<div class="card empty">The polls aren't out yet.</div>`; return; }
+  const li = (r, right) => `<div class="li">${logo(r.team)}<span class="grow"><span class="rk">${r.rank ?? ""}</span>${tn(r.team)} <small>${esc(r.rec)}</small></span>${right}</div>`;
+  const up = P.ranks.filter(r => r.prev && r.prev <= 25 && r.prev > r.rank).sort((a, b) => (b.prev - b.rank) - (a.prev - a.rank)).slice(0, 5);
+  const nw = P.ranks.filter(r => !r.prev || r.prev > 25);
+  const dn = P.ranks.filter(r => r.prev && r.prev < r.rank).sort((a, b) => (b.rank - b.prev) - (a.rank - a.prev)).slice(0, 5);
+  const box = (h, body) => `<div class="card box"><h4>${h}</h4>${body || `<div class="li"><small>Nobody this week.</small></div>`}</div>`;
+  $("mov").innerHTML = box("Biggest risers", up.map(r => li(r, `<span class="mv up">▲${r.prev - r.rank}</span>`)).join("") + nw.map(r => li(r, `<span class="mv nw">NEW</span>`)).join(""))
+    + box("Biggest fallers", dn.map(r => li(r, `<span class="mv dn">▼${r.rank - r.prev}</span>`)).join(""))
+    + box("Knocking on the door", P.others.slice(0, 5).map((o, i) => li({team: o.team, rec: o.rec === "0-0" ? "" : o.rec, rank: ""}, `<small>${o.pts} pts</small>`)).join(""));
+}
+/* ---------- prospect TV ---------- */
+let ALLTV = false;
+function drawTV(){
+  const list = D.protv || [], byTeam = {};
+  D.prospects.forEach(p => (byTeam[p.team] = byTeam[p.team] || []).push(p));
+  const who = id => (byTeam[id] || []).map(p => `#${p.rank} ${esc(p.name)}`).join(", ");
+  const rows = list.slice(0, ALLTV ? 99 : 12).map(g => { const pvp = byTeam[g.home.team] && byTeam[g.away.team];
+    const names = [who(g.away.team), who(g.home.team)].filter(Boolean).join(" · ");
+    return `<div class="tv${pvp ? " pvp" : ""}"><span class="w">${g.state === "in" ? `<b style="color:var(--accent)">LIVE</b>` : esc(when(g.date))}</span>
+      <span class="m">${logo(g.away.team, "")}${g.away.rank ? `<span class="rk">${g.away.rank}</span>` : ""}${tn(g.away.team)} <small style="color:var(--dim)">at</small> ${logo(g.home.team, "")}${g.home.rank ? `<span class="rk">${g.home.rank}</span>` : ""}${tn(g.home.team)}${pvp ? ` <span class="tag up">Prospect vs prospect</span>` : ""}<div class="who">${names}</div></span>
+      <span class="ch">${g.tv ? "📺 " + esc(g.tv) : `<span style="color:var(--dim)">TV not listed</span>`}</span></div>`; }).join("");
+  $("tv").innerHTML = rows || `<div class="empty">No prospect games in the next week.</div>`;
+  $("tvMore").innerHTML = list.length > 12 ? `<button id="tvBtn">${ALLTV ? "Show fewer" : `Show all ${list.length}`}</button>` : "";
+  if($("tvBtn")) $("tvBtn").onclick = () => { ALLTV = !ALLTV; drawTV(); };
+}
+/* ---------- best performances ---------- */
+function drawBest(){
+  const B = D.best;
+  if(!B || !B.lines || !B.lines.length){ $("bestList").innerHTML = `<div class="empty">No finished games yet.</div>`; return; }
+  const day = new Date(B.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "short", day: "numeric"});
+  $("bestNote").innerHTML = `The best stat lines in the country on <b>${esc(day)}</b> (${B.n} games), ranked by production: points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, the Pulse weights.`;
+  $("bestList").innerHTML = B.lines.slice(0, 10).map((x, i) => {
+    const bits = [[x.pts, "PTS"], [x.reb, "REB"], [x.ast, "AST"], [x.stl, "STL"], [x.blk, "BLK"]].filter(([v], j) => j < 3 || v >= 2).map(([v, l]) => `${v} ${l}`).join(" · ");
+    return `<div class="bl"><span class="n">${i + 1}</span><img class="ph" src="${esc(head(x.id))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div><div>${x.pro ? `<span class="tag pro" title="Our Draft Board rank">#${x.pro} prospect</span> ` : ""}<b>${esc(x.name)}</b> <small>${tn(x.team)} ${x.win ? "beat" : "lost to"} ${tn(x.opp)} ${esc(x.score)}</small></div>
+      <div class="st">${bits}</div><small>${esc(x.fg)} FG · ${esc(x.tp)} 3PT · ${esc(x.ft)} FT · ${x.min} min${x.tov ? ` · ${x.tov} TO` : ""}</small></div>
+      <div class="bp">${x.prod}<small>Prod</small></div></div>`; }).join("");
+}
+/* ---------- College Pulse ---------- */
+let CPOS = "all";
+const d1p = () => (D.players || []).filter(r => (D.ratings || {})[r.team]);
+const gpQual = r => (r.gp || 0) >= Math.max(3, 0.6 * Math.max(...d1p().map(x => x.gp || 0)));
+const qualified = () => d1p().filter(r => (r.min || 0) >= 20 && gpQual(r));
+function drawCP(){
+  const POS = {all: ["All", () => true], g: ["Guards", r => /G/.test(r.pos)], f: ["Forwards", r => /F/.test(r.pos)], c: ["Centers", r => /C/.test(r.pos)]};
+  $("cpSeg").innerHTML = Object.entries(POS).map(([k, [l]]) => `<button data-cp="${k}" class="${k === CPOS ? "on" : ""}">${l}</button>`).join("");
+  $("cpSeg").querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { CPOS = b.dataset.cp; drawCP(); });
+  const Q = qualified().map(r => Object.assign({}, r, {pulse: pulseOf(r)})).sort((a, b) => b.pulse - a.pulse), PR = PROS();
+  if(!Q.length){ $("cpTable").innerHTML = `<div class="empty">Player stats aren't in yet.</div>`; $("cpPros").innerHTML = ""; return; }
+  const list = Q.filter(POS[CPOS][1]).slice(0, 25);
+  $("cpTable").innerHTML = `<table class="tbl"><tr><th>#</th><th class="l">Player</th><th>Pos</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>Pulse</th></tr>
+    ${list.map((r, i) => `<tr class="${PR.has(r.id) ? "pro" : ""}"><td>${i + 1}</td><td class="l">${logo(r.team, "")}<b>${esc(r.name)}</b> <small style="color:var(--dim)">${tn(r.team, T(r.team).abbr || T(r.team).name)}</small>${PR.has(r.id) ? ` <span class="tag pro">#${PR.get(r.id).rank}</span>` : ""}</td><td>${esc(r.pos)}</td><td>${r.gp}</td><td>${f1(r.min)}</td><td>${f1(r.pts)}</td><td>${f1(r.reb)}</td><td>${f1(r.ast)}</td><td>${f1(r.stl)}</td><td>${f1(r.blk)}</td><td>${f1(r.tov)}</td><td class="hi">${f2(r.pulse)}</td></tr>`).join("")}</table>`;
+  // where the prospects rank
+  const rows = D.prospects.map(p => { const r = (D.players || []).find(x => x.id === p.espn) || (p.season && Object.assign({id: p.espn}, p.season)); const v = pulseOf(r);
+    return {p, v, r, rk: v == null ? null : Q.filter(x => x.pulse > v).length + 1}; }).filter(x => x.v != null).sort((a, b) => b.v - a.v);
+  $("cpPros").innerHTML = `<h4>Where the prospects rank <small style="font:500 12px Inter;color:var(--dim);text-transform:none">among ${Q.length} qualified players</small></h4>` +
+    `<div class="two" style="gap:0 18px">${rows.map(x => `<div class="li"><span class="tag pro">#${x.p.rank}</span><span class="grow"><b>${esc(x.p.name)}</b> <small>${tn(x.p.team)}${(x.r.min || 0) < 20 ? " · under 20 min" : ""}</small></span><b>${f2(x.v)}</b><small style="min-width:64px;text-align:right">${x.rk ? ordinal(x.rk) : ""}</small></div>`).join("")}</div>`;
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+/* ---------- Player of the Year race ---------- */
+function poyList(){
+  const R = D.ratings || {};
+  return d1p().filter(r => (r.min || 0) >= 22 && gpQual(r)).map(r => { const t = R[r.team], tg = t ? t.w + t.l : r.gp, wp = t && tg ? t.w / tg : .5;
+    const avail = Math.min(1, (r.gp || 0) / Math.max(1, .85 * tg));
+    return Object.assign({}, r, {wp, tw: t ? t.w : null, tl: t ? t.l : null, pg: prod(r), score: prod(r) * (.75 + .5 * wp) * avail}); }).sort((a, b) => b.score - a.score);
+}
+function drawPOY(){
+  const L = poyList().slice(0, 5), PR = PROS();
+  $("poyList").innerHTML = L.length ? L.map((r, i) => `<div class="card"><span class="pn">${i + 1}</span><img class="ph" src="${esc(head(r.id))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+    <b>${esc(r.name)}</b><div class="sch" style="display:flex;gap:6px;align-items:center;color:var(--dim);font-size:12px">${logo(r.team, "")}${tn(r.team)}${r.tw != null ? ` · ${r.tw}-${r.tl}` : ""}${PR.has(r.id) ? ` <span class="tag pro">#${PR.get(r.id).rank}</span>` : ""}</div>
+    <div class="ln" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px"><div><span>PTS</span><b>${f1(r.pts)}</b></div><div><span>REB</span><b>${f1(r.reb)}</b></div><div><span>AST</span><b>${f1(r.ast)}</b></div><div><span>Pulse</span><b>${f2(pulseOf(r))}</b></div></div>
+    <div class="why">${f1(r.pg)} production a game${r.tw != null ? `, on a team winning ${Math.round(r.wp * 100)}%` : ""}.</div></div>`).join("") : `<div class="card empty">Player stats aren't in yet.</div>`;
+}
+/* ---------- conference standings ---------- */
+const BIG = ["sec", "big10", "big12", "acc", "bige"];
+let CONF = "sec";
+function drawConfs(){
+  const C = D.confs || []; if(!C.length){ $("confTable").innerHTML = `<div class="empty">Standings aren't in yet.</div>`; return; }
+  $("confSeg").innerHTML = BIG.map(id => C.find(c => c.id === id)).filter(Boolean).map(c => `<button data-conf="${c.id}" class="${c.id === CONF ? "on" : ""}">${esc(c.short)}</button>`).join("");
+  $("confMore").innerHTML = `<option value="">Other conferences…</option>` + C.filter(c => !BIG.includes(c.id)).map(c => `<option value="${esc(c.id)}"${c.id === CONF ? " selected" : ""}>${esc(c.short)}</option>`).join("");
+  $("confSeg").querySelectorAll("[data-conf]").forEach(b => b.onclick = () => { CONF = b.dataset.conf; drawConfs(); });
+  $("confMore").onchange = e => { if(e.target.value){ CONF = e.target.value; drawConfs(); } };
+  const c = C.find(x => x.id === CONF) || C[0], R = D.ratings || {};
+  $("confTable").innerHTML = `<table class="tbl"><tr><th>#</th><th class="l">${esc(c.name)}</th><th>Conf</th><th>Overall</th><th>Home</th><th>Road</th><th>Streak</th><th>Power rank</th></tr>
+    ${c.rows.map((r, i) => { const rk = rankOf(r.team); return `<tr><td>${i + 1}</td><td class="l">${logo(r.team, "")}${rk ? `<span class="rk">${rk}</span>` : ""}${tn(r.team)}</td><td><b>${r.cw}-${r.cl}</b></td><td>${r.w}-${r.l}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td><td>${esc(r.strk)}</td><td>${R[r.team] ? R[r.team].rk : "—"}</td></tr>`; }).join("")}</table>`;
+}
+/* ---------- bubble watch ---------- */
+function bubbleStatus(id){
+  const B = D.bubble; if(!B) return null;
+  const s = B.seeds.find(x => x.team === id), at = k => B[k].some(x => x.team === id);
+  if(at("lastIn")) return {txt: "Last four in", cls: "W"}; if(at("byes")) return {txt: "Last four byes", cls: "W"};
+  if(at("firstOut")) return {txt: "First four out", cls: "L"}; if(at("nextOut")) return {txt: "Next four out", cls: "L"};
+  if(s) return {txt: `Projected ${s.seed} seed${s.how === "auto" ? " (auto bid)" : ""}`, cls: "W"};
+  return {txt: "Not in the field", cls: ""};
+}
+function drawBubble(){
+  const B = D.bubble; if(!B){ $("bubBoxes").innerHTML = `<div class="card empty">The bubble fills in once teams have played a few games.</div>`; return; }
+  const m = new Date(D.today + "T12:00:00").getMonth() + 1, early = m >= 11 || m === 1;
+  $("bubNote").innerHTML = `Our projection of the ${B.field}-team NCAA field (expanded from 68 for 2027): ${B.autos} auto bids, one per conference (the conference leader), then the best ${B.field - B.autos} at-large teams by our resume score: power rating, record, wins over top-50 teams and losses to teams outside the top 150.`;
+  $("bubEarly").innerHTML = early ? `<div class="early"><b>Early look.</b> Bubble season is February and March; this far out, a few results swing everything. Conference play hasn't sorted anything yet.</div>` : "";
+  const li = x => `<div class="li">${logo(x.team)}<span class="grow">${x.ap ? `<span class="rk">${x.ap}</span>` : ""}${tn(x.team)} <small>${x.w}-${x.l}</small></span><small title="Power rank · record vs top 50 · losses to teams ranked 150+">#${x.rk} · ${x.t50} top-50${x.bad ? ` · ${x.bad} bad L` : ""}</small></div>`;
+  const box = (h, sub, list) => `<div class="card box"><h4>${h}<small>${sub}</small></h4>${list.map(li).join("")}</div>`;
+  $("bubBoxes").innerHTML = box("Last four byes", "safe, barely", B.byes) + box("Last four in", "into the opening round", B.lastIn) + box("First four out", "next in line", B.firstOut) + box("Next four out", "need a run", B.nextOut);
+  $("bubN").textContent = B.seeds.length;
+  $("bubSeeds").innerHTML = B.seeds.map(x => `<div class="sd"><b>${x.seed}</b>${logo(x.team, "")}<span>${tn(x.team)}${x.how === "auto" ? ` <small style="color:var(--dim)">(${esc(T(x.team).conf || "auto")})</small>` : ""}</span></div>`).join("");
+}
+/* ---------- March Madness mode ---------- */
+let REG = null;
+const ROUNDS = ["Opening Round", "Opening Round", "1st Round", "2nd Round", "Sweet 16", "Elite 8", "Final Four", "Championship"];
+function drawMadness(){
+  const G = (D.tourney && D.tourney.games) || []; $("madness").hidden = !G.length; if(!G.length) return;
+  const P = pros(), regs = ["all", ...["East", "West", "South", "Midwest"].filter(r => G.some(g => g.region === r)), "Final Four"];
+  if(!REG) REG = G.length > 16 && regs.length > 2 ? regs[1] : "all";   // a whole first round is too long to show at once
+  $("regSeg").innerHTML = regs.map(r => `<button data-reg="${r}" class="${r === REG ? "on" : ""}">${r === "all" ? "All" : r}</button>`).join("");
+  $("regSeg").querySelectorAll("[data-reg]").forEach(b => b.onclick = () => { REG = b.dataset.reg; drawMadness(); });
+  const upset = g => { if(g.state !== "post") return 0; const w = g.home.win ? g.home : g.away, l = g.home.win ? g.away : g.home; return w.seed && l.seed && w.seed - l.seed >= 3 ? w.seed - l.seed : 0; };
+  const ups = G.filter(upset).sort((a, b) => upset(b) - upset(a));
+  $("mmUpsets").innerHTML = ups.length ? `<div class="card box" style="margin-bottom:10px"><h4>Upsets by seed</h4>${ups.slice(0, 8).map(g => { const w = g.home.win ? g.home : g.away, l = g.home.win ? g.away : g.home;
+    return `<div class="li"><span class="tag up">${w.seed} over ${l.seed}</span><span class="grow">${tn(w.team)} ${w.score}, ${tn(l.team)} ${l.score}</span><small>${esc(ROUNDS[g.round] || "")}${g.region ? " · " + esc(g.region) : ""}</small></div>`; }).join("")}</div>` : "";
+  const list = G.filter(g => REG === "all" || (REG === "Final Four" ? g.round >= 6 : g.region === REG));
+  const side = (s, done) => `<div class="s${done && !s.win ? " lose" : ""}"><span class="sd">${s.seed ?? ""}</span>${logo(s.team, "")}<span class="nm">${tn(s.team)}</span>${s.score != null ? `<b>${s.score}</b>` : ""}</div>`;
+  const rounds = [...new Set(list.map(g => g.round ?? 2))].sort((a, b) => a - b);
+  $("bracket").innerHTML = rounds.map(r => `<div class="col"><h5>${esc(ROUNDS[r] || "Round")}</h5>${list.filter(g => (g.round ?? 2) === r).sort((a, b) => (a.region || "").localeCompare(b.region || "") || Math.min(a.home.seed || 99, a.away.seed || 99) - Math.min(b.home.seed || 99, b.away.seed || 99)).map(g => {
+    const done = g.state === "post", pro = [g.home.team, g.away.team].some(t => P.has(t));
+    return `<div class="card mu${upset(g) ? " up" : pro ? " pro" : ""}">${side(g.away, done)}${side(g.home, done)}<div style="color:var(--dim);font-size:11px;margin-top:2px">${done ? "Final" : g.state === "in" ? `<b style="color:var(--accent)">${esc(g.status)}</b>` : esc(when(g.date))}${REG === "all" && g.region ? " · " + esc(g.region) : ""}${g.tv && !done ? " · " + esc(g.tv) : ""}${pro ? ` · <span style="color:var(--court)">Prospect</span>` : ""}</div></div>`; }).join("")}</div>`).join("");
+}
+/* ---------- team picker ---------- */
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball";
+const ESPNW = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-college-basketball";
+const fullName = id => { const t = T(id); return t.nick ? `${t.name} ${t.nick}` : t.name; };
+function setupPicker(){
+  const ids = Object.keys(D.teams).filter(id => D.teams[id].conf || (D.ratings || {})[id]).sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  $("teamList").innerHTML = ids.map(id => `<option value="${esc(fullName(id))}">`).join("");
+  const find = q => { const f = fold(q); if(!f) return null;
+    return ids.find(id => fold(fullName(id)) === f) || ids.find(id => fold(T(id).name) === f || fold(T(id).abbr) === f || fold(T(id).nick) === f)
+      || ids.find(id => fold(fullName(id)).startsWith(f)) || ids.find(id => fold(fullName(id)).includes(f)); };
+  $("pickForm").onsubmit = e => { e.preventDefault(); const id = find($("pickIn").value); if(id) openTeam(id); else $("pickIn").setCustomValidity("No team by that name"), $("pickIn").reportValidity(), setTimeout(() => $("pickIn").setCustomValidity(""), 1500); };
+  $("pickIn").addEventListener("change", () => { const id = ids.find(i => fullName(i) === $("pickIn").value); if(id) openTeam(id); });
+  document.addEventListener("click", e => { const el = e.target.closest("[data-team]"); if(el && D.teams[el.dataset.team] && !el.closest("#teamBox .tb-hd")) openTeam(el.dataset.team); });
+  const m = location.hash.match(/team=(\d+)/); if(m && D.teams[m[1]]) openTeam(m[1], true);
+}
+let OPEN = null;
+function openTeam(id, quiet){
+  OPEN = id; const t = T(id), R = (D.ratings || {})[id], rk = rankOf(id), PR = D.prospects.filter(p => p.team === id);
+  history.replaceState(null, "", "#team=" + id); $("teamSec").hidden = false; $("pickIn").value = fullName(id);
+  let conf = null, place = null; (D.confs || []).forEach(c => { const i = c.rows.findIndex(r => r.team === id); if(i >= 0){ conf = c; place = i + 1; } });
+  const row = conf && conf.rows[place - 1], bs = bubbleStatus(id), n = Object.keys(D.ratings || {}).length;
+  const next = (D.upcoming || []).concat(D.protv || []).filter(g => g.home.team === id || g.away.team === id).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  $("teamBox").innerHTML = `<div class="tb"><div class="tb-hd">${t.logo ? `<img src="${esc(t.logo)}" alt="" onerror="this.style.visibility='hidden'">` : ""}<div><h3>${rk ? `<span class="rk" style="font-size:20px">${rk}</span>` : ""}${esc(fullName(id))}</h3>
+      <div class="sub">${conf ? esc(conf.name) : ""}${row && row.cw + row.cl ? ` · ${ordinal(place)} in the ${esc(conf.short)}` : ""}${rk ? ` · No. ${rk} in the AP poll` : ""}</div></div><button class="tb-x" id="tbClose">Close</button></div>
+    <div class="chips">
+      <div><b>${row ? `${row.w}-${row.l}` : R ? `${R.w}-${R.l}` : "—"}</b>Record</div>
+      ${row ? `<div><b>${row.cw}-${row.cl}</b>Conference</div><div><b>${esc(row.home || "—")}</b>Home</div><div><b>${esc(row.road || "—")}</b>Road</div><div><b>${esc(row.strk || "—")}</b>Streak</div>` : ""}
+      ${R ? `<div><b>#${R.rk}</b>Power rank (of ${n})</div><div><b>${R.r > 0 ? "+" : ""}${R.r}</b>Rating</div><div><b>${R.sos > 0 ? "+" : ""}${R.sos}</b>Schedule strength</div><div><b>${R.t50}</b>vs top 50</div>` : ""}
+      ${bs ? `<div><b class="${bs.cls}">${esc(bs.txt)}</b>Bubble watch</div>` : ""}
+    </div>
+    ${next ? `<div class="note" style="margin:8px 0 0">Next: <b>${esc(when(next.date))}</b> ${next.home.team === id ? "vs" : "at"} ${tn(next.home.team === id ? next.away.team : next.home.team)}${next.tv ? ` · 📺 ${esc(next.tv)}` : ""}${next.odds ? ` · ${esc(next.odds)}` : ""}</div>` : ""}
+    ${PR.length ? `<div class="note" style="margin:6px 0 0">Draft prospects: ${PR.map(p => `<span class="tag pro">#${p.rank}</span> <b>${esc(p.name)}</b>${p.season ? ` (${f1(p.season.pts)} / ${f1(p.season.reb)} / ${f1(p.season.ast)})` : ""}`).join(", ")}</div>` : ""}
+    <div class="tb-grid"><div><h4>Roster</h4><div class="scroll" id="tbRoster"><div class="note">Loading the roster…</div></div></div><div><h4>Schedule</h4><div id="tbSched"><div class="note">Loading the schedule…</div></div></div></div></div>`;
+  $("tbClose").onclick = () => { OPEN = null; $("teamSec").hidden = true; history.replaceState(null, "", location.pathname); };
+  if(!quiet) $("teamSec").scrollIntoView({behavior: "smooth", block: "start"});
+  loadSchedule(id); loadRoster(id);
+}
+const getJ = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+async function loadSchedule(id){
+  const d = await getJ(`${ESPN}/teams/${id}/schedule`); if(OPEN !== id) return;
+  const ev = (d && d.events) || []; if(!ev.length){ $("tbSched").innerHTML = `<div class="note">Couldn't load the schedule from ESPN right now.</div>`; return; }
+  $("tbSched").innerHTML = ev.map(e => { const c = (e.competitions || [])[0] || {}, me = (c.competitors || []).find(x => String(x.team && x.team.id) === id), op = (c.competitors || []).find(x => x !== me);
+    if(!me || !op) return ""; const st = ((c.status || e.status || {}).type) || {}, done = st.state === "post", sc = x => x.score && (x.score.displayValue ?? x.score.value ?? x.score);
+    const ol = (op.team.logos && op.team.logos[0] && op.team.logos[0].href) || op.team.logo || "", ork = op.curatedRank && op.curatedRank.current <= 25 ? op.curatedRank.current : null;
+    const tv = (c.broadcasts || []).map(b => (b.media && b.media.shortName) || (b.names || []).join(", ")).filter(Boolean).join(", ");
+    const res = done ? `<span class="r ${me.winner ? "W" : "L"}">${me.winner ? "W" : "L"} ${sc(me)}-${sc(op)}</span>` : st.state === "in" ? `<span class="r" style="color:var(--accent)">${esc(st.shortDetail || "Live")}</span>` : `<span class="d">${esc(new Date(e.date).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}))}${tv ? " · " + esc(tv) : ""}</span>`;
+    return `<div class="sl"><span class="d">${esc(new Date(e.date).toLocaleDateString("en-US", {month: "short", day: "numeric"}))}</span>${ol ? `<img src="${esc(ol)}" alt="" loading="lazy">` : "<span></span>"}<span>${me.homeAway === "home" ? "vs" : "at"} ${ork ? `<span class="rk">${ork}</span>` : ""}${D.teams[op.team.id] ? tn(op.team.id) : esc(op.team.location || op.team.displayName)}</span>${res}</div>`; }).join("");
+}
+async function loadRoster(id){
+  const d = await getJ(`${ESPN}/teams/${id}/roster`); if(OPEN !== id) return;
+  const A = (d && d.athletes) || []; if(!A.length){ $("tbRoster").innerHTML = `<div class="note">Couldn't load the roster from ESPN right now.</div>`; return; }
+  const PR = PROS();
+  const stats = await Promise.all(A.map(a => { const pool = (D.players || []).find(x => x.id === String(a.id)); if(pool) return pool;
+    return getJ(`${ESPNW}/athletes/${a.id}/stats`).then(s => { const c = s && (s.categories || []).find(x => x.name === "averages"); if(!c || !c.statistics || !c.statistics.length) return null;
+      const row = {}; (c.labels || []).forEach((l, i) => row[l] = parseFloat(c.statistics[c.statistics.length - 1].stats[i]));
+      return {gp: row.GP, min: row.MIN, pts: row.PTS, reb: row.REB, ast: row.AST, stl: row.STL, blk: row.BLK, tov: row.TO, fgp: row["FG%"], tpp: row["3P%"]}; }); }));
+  if(OPEN !== id) return;
+  const rows = A.map((a, i) => ({a, s: stats[i]})).sort((x, y) => ((y.s && y.s.min) || 0) * ((y.s && y.s.gp) || 0) - ((x.s && x.s.min) || 0) * ((x.s && x.s.gp) || 0));
+  $("tbRoster").innerHTML = `<table class="tbl"><tr><th class="l">Player</th><th>Yr</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG%</th><th>Pulse</th></tr>${rows.map(({a, s}) => {
+    const p = PR.get(String(a.id)), yr = (({freshman: "Fr", sophomore: "So", junior: "Jr", senior: "Sr", graduate: "Gr"})[((a.experience && a.experience.displayValue) || "").toLowerCase().split(" ")[0]]) || ((a.experience && a.experience.displayValue) || "");
+    return `<tr class="${p ? "pro" : ""}"><td class="l">${a.jersey ? `<small style="color:var(--dim)">#${esc(a.jersey)}</small> ` : ""}<b>${esc(a.displayName)}</b> <small style="color:var(--dim)">${esc((a.position && a.position.abbreviation) || "")}</small>${p ? ` <span class="tag pro">#${p.rank}</span>` : ""}</td><td>${esc(yr)}</td>
+      ${s && s.gp ? `<td>${s.gp}</td><td>${f1(s.min)}</td><td>${f1(s.pts)}</td><td>${f1(s.reb)}</td><td>${f1(s.ast)}</td><td>${f1(s.fgp)}</td><td class="hi">${f2(pulseOf(s))}</td>` : `<td colspan="7" style="text-align:left;color:var(--dim)">Hasn't played</td>`}</tr>`; }).join("")}</table>`;
+}
+/* ---------- Ask (college) ---------- */
+function setupAsk(){
+  if(!window.Ask) return; Ask.css();
+  const EX = ["Which college players average 20 and 10?", "Who leads college basketball in assists?", "Who's on the bubble?", "What is Duke's record?", "Who is No. 1?", "SEC standings"];
+  $("askEx").innerHTML = EX.map(x => `<button type="button">${esc(x)}</button>`).join("");
+  $("askEx").querySelectorAll("button").forEach(b => b.onclick = () => { $("askIn").value = b.textContent; run(); });
+  const run = async () => { const q = $("askIn").value.trim(); if(!q) return; $("askOut").innerHTML = `<div class="note" style="margin-top:8px">Thinking…</div>`;
+    const a = await Ask.answer(q, {college: true}).catch(() => null);
+    $("askOut").innerHTML = a ? `<div class="ask">${a.html}</div>` : `<div class="note" style="margin-top:8px">I don't know that one yet. Try a player, a team, a stat (points, rebounds, assists…), the polls or the bubble.</div>`; };
+  $("askForm").onsubmit = e => { e.preventDefault(); run(); };
 }
 async function init(){
   try{ D = await fetch("data/college.json?t=" + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null); }catch(_){ D = null; }
@@ -186,7 +523,7 @@ async function init(){
   $("pulse").innerHTML = [top ? `<div><b>${esc(T(top.team).name)}</b>No. 1 in the AP poll${top.fpv ? ` (${top.fpv} first-place votes)` : ""}</div>` : "",
     `<div><b>${clash}</b>Top 25 vs Top 25 games this week</div>`, `<div><b>${ups}</b>upset${ups === 1 ? "" : "s"} in the last 3 days</div>`,
     `<div><b>${D.prospects.length}</b>draft prospects tracked</div>`].join("");
-  drawPoll(); drawGames(); drawPros();
+  [drawMadness, drawPoll, drawMovers, drawGames, drawTV, drawBest, drawPros, drawCP, drawPOY, drawConfs, drawBubble, setupPicker, setupAsk].forEach(f => { try{ f(); }catch(e){ console.error(f.name, e); } });
 }
 init();
 })();
