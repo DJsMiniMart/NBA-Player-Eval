@@ -1,6 +1,6 @@
 name: ESPN sample game
 
-# Saves one game's raw ESPN box score and play-by-play as a downloadable artifact, for testing the
+# Saves one game's raw ESPN box score and play-by-play to the "espn-samples" branch (sample/<id>/), for testing the
 # play-by-play code (espn_games.py) away from GitHub. Run it from the Actions tab with a game id.
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ on:
         default: "401909088"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   sample:
@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Download one game
         run: |
-          mkdir -p sample
+          mkdir -p sample/${{ github.event.inputs.gid }}
           python - <<'PY'
           import json, sys
           sys.path.insert(0, ".")
@@ -32,12 +32,16 @@ jobs:
           gid = "${{ github.event.inputs.gid }}"
           summary = E.get_json(f"{E.SITE}/summary?event={gid}")
           plays = E.plays_for(gid)
-          json.dump(summary, open("sample/summary.json", "w"))
-          json.dump(plays, open("sample/plays.json", "w"))
+          json.dump(summary, open(f"sample/{gid}/summary.json", "w"))
+          json.dump(plays, open(f"sample/{gid}/plays.json", "w"))
           print("plays:", len(plays or []))
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: espn-sample
-          path: sample/
-          retention-days: 3
+      - name: Save to the espn-samples branch
+        run: |
+          gid="${{ github.event.inputs.gid }}"
+          mv sample /tmp/sample
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin espn-samples || true
+          if git rev-parse --verify origin/espn-samples >/dev/null 2>&1; then git checkout -B espn-samples origin/espn-samples; else git checkout --orphan espn-samples; git rm -rf . -q; fi
+          mkdir -p sample && cp -r /tmp/sample/* sample/
+          git add sample && git commit -qm "Sample game $gid" && git push origin espn-samples
