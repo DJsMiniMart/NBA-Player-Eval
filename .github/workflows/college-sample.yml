@@ -11,7 +11,7 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,6 +56,10 @@ jobs:
               except Exception as e:
                   print("CORS fail", u, e)
           PY
+      - name: Run college.py (output saved as a sample only)
+        run: |
+          time python college.py
+          cp data/college.json data/college_season.json /tmp/college/
       - name: Save to the espn-samples branch
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

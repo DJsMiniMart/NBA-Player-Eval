@@ -6,7 +6,17 @@ Writes data/college.json:
   upcoming:  the next 7 days of games with a ranked team or a top draft prospect, biggest first
   prospects: the top 2027 draft prospects on the site's Draft Board who play college ball: season averages,
              their last game and how their last 5 compare with their season
-  teams:     ESPN id -> name, short name, logo, color (for everything above)
+  protv:     every game this week with a tracked prospect (for the Prospect TV guide)
+  best:      the best stat lines from the latest finished night of games (from box scores)
+  players:   season averages for the top few hundred players (College Pulse, Player of the Year race, Ask the Geek)
+  confs:     standings for every conference
+  ratings:   a simple power rating for every team (margin of victory adjusted for opponents and home court),
+             with strength of schedule and wins over top-50 teams; it drives the Bubble Watch
+  bubble:    a projected 76-team NCAA field: auto bids, last in, first out
+  tourney:   NCAA tournament games, in March and early April only (March Madness mode)
+  teams:     ESPN id -> name, short name, logo, color, conference (every Division I team, for the team picker)
+
+data/college_season.json keeps every Division I game this season (one scoreboard per day, fetched once) for the ratings.
 
 Run by the daily update (GitHub Actions). Local testing: python college.py --samples DIR reads saved responses
 (rankings.json, scoreboard_YYYYMMDD.json, teams.json, roster_<team id>.json, stats_<athlete id>.json,
@@ -27,6 +37,9 @@ WEB = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-colle
 CENTRAL = dt.timezone(dt.timedelta(hours=-6))
 SAMPLES = sys.argv[sys.argv.index("--samples") + 1] if "--samples" in sys.argv else None
 PROSPECTS = 30   # how many of the Draft Board's prospects to follow
+SEASON_FILE = os.path.join(DATA, "college_season.json")
+FIELD = 76       # NCAA tournament teams from 2027
+HOME = 3.0       # home-court points in the ratings
 
 
 def get(url, sample=None):
@@ -126,8 +139,9 @@ def games(today, prospect_teams):
                 g["heat"] = sum(26 - r for r in ranked) + (30 if len(ranked) == 2 else 0) + 6 * len(pros)
                 upcoming.append(g)
     results.sort(key=lambda g: g["date"], reverse=True)
+    protv = sorted([g for g in upcoming if any(s["team"] in prospect_teams for s in (g["home"], g["away"]))], key=lambda g: g["date"])
     upcoming.sort(key=lambda g: (-g["heat"], g["date"]))
-    return results, upcoming
+    return results, upcoming, protv
 
 
 def prospects(team_list):
@@ -180,24 +194,240 @@ def prospects(team_list):
     return out
 
 
+PROD = (("pts", 1), ("ast", 2), ("reb", 1), ("stl", 2), ("blk", 2), ("tov", -2))   # the site's Pulse weights
+
+
+def prod(r):
+    return sum((r.get(k) or 0) * w for k, w in PROD)
+
+
+def best_night(today, prev, pros_by_id):
+    """The best stat lines of the latest finished night, by production (the Pulse weights without dividing by minutes)."""
+    for k in (0, -1, -2):
+        day = today + dt.timedelta(days=k)
+        d = get(f"{SITE}/scoreboard?dates={day:%Y%m%d}&groups=50&limit=400", f"scoreboard_{day:%Y%m%d}") or {}
+        evs = d.get("events") or []
+        done = [e for e in evs if ((e.get("status") or {}).get("type") or {}).get("state") == "post"]
+        if not done or (k == 0 and len(done) < len(evs)):
+            continue
+        if prev and prev.get("date") == day.isoformat() and prev.get("n") == len(done):
+            return prev
+        lines = []
+        for e in done:
+            g = game_of(e)
+            box = get(f"{SITE}/summary?event={e.get('id')}", f"summary_{e.get('id')}") or {}
+            for side in (box.get("boxscore") or {}).get("players") or []:
+                tid = team_of(side.get("team") or {})
+                opp = g["away"]["team"] if g and g["home"]["team"] == tid else (g["home"]["team"] if g else "")
+                me = g["home"] if g and g["home"]["team"] == tid else (g["away"] if g else {})
+                st = (side.get("statistics") or [{}])[0]
+                names = st.get("names") or st.get("labels") or []
+                for a in st.get("athletes") or []:
+                    row = dict(zip(names, a.get("stats") or []))
+                    if not row or a.get("didNotPlay"):
+                        continue
+                    r = {k2: num(row.get(lab)) for k2, lab in (("min", "MIN"), ("pts", "PTS"), ("reb", "REB"), ("ast", "AST"), ("stl", "STL"), ("blk", "BLK"), ("tov", "TO"))}
+                    if not r["min"]:
+                        continue
+                    ath = a.get("athlete") or {}
+                    aid = str(ath.get("id") or "")
+                    lines.append({"name": ath.get("displayName") or "", "id": aid, "team": tid, "opp": opp, "win": bool(me.get("win")),
+                                  "score": f"{me.get('score')}-{(g['away'] if me is g['home'] else g['home']).get('score')}" if g else "",
+                                  "fg": row.get("FG") or "", "tp": row.get("3PT") or "", "ft": row.get("FT") or "",
+                                  **{k2: int(v) if v is not None else 0 for k2, v in r.items()},
+                                  "prod": round(prod(r)), "pro": pros_by_id.get(aid)})
+        lines.sort(key=lambda x: -x["prod"])
+        return {"date": day.isoformat(), "n": len(done), "lines": lines[:15]}
+    return prev
+
+
+def players_pool():
+    """Season averages for the top scorers, rebounders and passers (enough for leaderboards and Ask)."""
+    pool = {}
+    sorts = [("offensive.avgPoints", 8), ("general.avgRebounds", 2), ("offensive.avgAssists", 2), ("defensive.avgBlocks", 1), ("defensive.avgSteals", 1)]
+    for sort, pages in sorts:
+        for page in range(1, pages + 1):
+            d = get(f"{WEB}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=true&page={page}&limit=50&sort={sort}%3Adesc",
+                    f"byathlete_{sort.split('.')[1]}_{page}" if not SAMPLES or page > 1 or sort != "offensive.avgPoints" else "byathlete") or {}
+            cats = {c.get("name"): c.get("names") or [] for c in d.get("categories") or []}
+            for a in d.get("athletes") or []:
+                ath = a.get("athlete") or {}
+                aid = str(ath.get("id") or "")
+                if not aid or aid in pool:
+                    continue
+                row = {}
+                for c in a.get("categories") or []:
+                    row.update(dict(zip(cats.get(c.get("name")) or [], c.get("totals") or c.get("values") or [])))
+                r = {k: num(row.get(n)) for k, n in (("gp", "gamesPlayed"), ("min", "avgMinutes"), ("pts", "avgPoints"), ("reb", "avgRebounds"), ("ast", "avgAssists"),
+                                                     ("stl", "avgSteals"), ("blk", "avgBlocks"), ("tov", "avgTurnovers"), ("fgp", "fieldGoalPct"), ("tpp", "threePointFieldGoalPct"),
+                                                     ("ftp", "freeThrowPct"), ("tpm", "avgThreePointFieldGoalsMade"), ("dd", "doubleDouble"))}
+                if not r["gp"] or not r["min"]:
+                    continue
+                pool[aid] = {"id": aid, "name": ath.get("displayName") or "", "team": str(ath.get("teamId") or ""),
+                             "pos": ((ath.get("position") or {}).get("abbreviation") or ""), **{k: round(v, 1) if v is not None else None for k, v in r.items()}}
+    return list(pool.values())
+
+
+def season_games(today, d1):
+    """Every finished Division I game this season, one scoreboard a day; finished days are kept and not fetched again."""
+    start = dt.date(today.year if today.month >= 8 else today.year - 1, 11, 1)
+    try:
+        S = json.load(open(SEASON_FILE, encoding="utf-8"))
+    except (OSError, ValueError):
+        S = {}
+    if S.get("start") != start.isoformat():
+        S = {"start": start.isoformat(), "days": {}}
+    day = start
+    while day <= today:
+        key = f"{day:%Y%m%d}"
+        if key not in S["days"] or (today - day).days <= 2:
+            d = get(f"{SITE}/scoreboard?dates={key}&groups=50&limit=400", f"scoreboard_{key}")
+            if d is not None:
+                rows = []
+                for e in d.get("events") or []:
+                    g = game_of(e)
+                    if g and g["state"] == "post" and g["home"]["team"] in d1 and g["away"]["team"] in d1:
+                        rows.append([g["id"], g["home"]["team"], g["away"]["team"], g["home"]["score"], g["away"]["score"], int(g["neutral"]), int(g["conf"])])
+                S["days"][key] = rows
+        day += dt.timedelta(days=1)
+    if not SAMPLES:
+        with open(SEASON_FILE, "w", encoding="utf-8") as f:
+            json.dump(S, f, separators=(",", ":"))
+    return [g for k in sorted(S["days"]) for g in S["days"][k]]
+
+
+def ratings(gl):
+    """A simple rating system: each team's average margin (capped at 25, home court taken out) plus its opponents' average rating."""
+    games = {}
+    for _, h, a, hs, as_, neutral, _c in gl:
+        m = max(-25, min(25, (hs or 0) - (as_ or 0) - (0 if neutral else HOME)))
+        games.setdefault(h, []).append((a, m, hs > as_))
+        games.setdefault(a, []).append((h, -m, as_ > hs))
+    R = {t: 0.0 for t in games}
+    for _ in range(300):
+        new = {t: sum(m + R[o] for o, m, _w in g) / len(g) for t, g in games.items()}
+        mean = sum(new.values()) / max(1, len(new))
+        R = {t: v - mean for t, v in new.items()}
+    order = sorted(R, key=lambda t: -R[t])
+    rank = {t: i + 1 for i, t in enumerate(order)}
+    out = {}
+    for t, g in games.items():
+        w = sum(1 for _o, _m, x in g if x)
+        out[t] = {"r": round(R[t], 1), "rk": rank[t], "w": w, "l": len(g) - w, "sos": round(sum(R[o] for o, _m, _x in g) / len(g), 1),
+                  "t50": f"{sum(1 for o, _m, x in g if x and rank[o] <= 50)}-{sum(1 for o, _m, x in g if not x and rank[o] <= 50)}",
+                  "bad": sum(1 for o, _m, x in g if not x and rank[o] > 150)}
+    return out
+
+
+def standings():
+    d = get("https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings", "standings") or {}
+    out = []
+    for c in d.get("children") or []:
+        rows = []
+        for e in (c.get("standings") or {}).get("entries") or []:
+            st = {x.get("type"): x for x in e.get("stats") or []}
+            v = lambda k, f="displayValue": (st.get(k) or {}).get(f)
+            tid = team_of(e.get("team") or {})
+            TEAMS[tid]["conf"] = c.get("shortName") or c.get("abbreviation")
+            rows.append({"team": tid, "w": int(num(v("wins", "value")) or 0), "l": int(num(v("losses", "value")) or 0),
+                         "cw": int(num(v("vsconf_wins", "value")) or 0), "cl": int(num(v("vsconf_losses", "value")) or 0),
+                         "strk": v("streak") or "", "home": v("home") or "", "road": v("road") or "", "diff": v("pointdifferential") or ""})
+        pct = lambda w, l: w / (w + l) if w + l else 0
+        rows.sort(key=lambda r: (-pct(r["cw"], r["cl"]), -(r["cw"] - r["cl"]), -pct(r["w"], r["l"]), -r["w"]))
+        out.append({"id": c.get("abbreviation"), "name": c.get("name"), "short": c.get("shortName"), "rows": rows})
+    return out
+
+
+def bubble(confs, R, P):
+    """A projected NCAA field: one auto bid per conference (the conference leader, by rating until league play starts),
+    then the best at-large teams by a resume score (rating, record, wins over top-50 teams, bad losses)."""
+    ap = {r["team"]: r["rank"] for r in (P[0]["ranks"] if P else [])}
+    score = lambda t: (R[t]["r"] + 6 * ((R[t]["w"] / max(1, R[t]["w"] + R[t]["l"])) - .5)
+                       + 1.2 * int(R[t]["t50"].split("-")[0]) - 1.5 * R[t]["bad"]) if t in R else -99
+    auto = []
+    for c in confs:
+        rows = [r for r in c["rows"] if r["team"] in R]
+        if not rows:
+            continue
+        league = any(r["cw"] + r["cl"] for r in rows)
+        lead = max(rows, key=lambda r: ((r["cw"] / max(1, r["cw"] + r["cl"])) if league else 0, score(r["team"])))
+        auto.append({"team": lead["team"], "conf": c["short"]})
+    autos = {a["team"] for a in auto}
+    at = sorted([t for t in R if t not in autos], key=lambda t: -score(t))
+    n_at = FIELD - len(auto)
+    field = sorted([(t, "auto") for t in autos] + [(t, "at") for t in at[:n_at]], key=lambda x: -score(x[0]))
+    seeds = []
+    for i, (t, how) in enumerate(field):
+        seeds.append({"team": t, "seed": min(16, i // 4 + 1) if i < 64 else 16, "how": how, "score": round(score(t), 1), "ap": ap.get(t)})
+    row = lambda t: {"team": t, "score": round(score(t), 1), **{k: R[t][k] for k in ("r", "rk", "w", "l", "sos", "t50", "bad")}, "ap": ap.get(t)}
+    last = at[:n_at]
+    return {"field": FIELD, "autos": len(auto), "seeds": seeds,
+            "byes": [row(t) for t in last[-8:-4]], "lastIn": [row(t) for t in last[-4:]],
+            "firstOut": [row(t) for t in at[n_at:n_at + 4]], "nextOut": [row(t) for t in at[n_at + 4:n_at + 8]]}
+
+
+ROUNDS = ["Opening Round", "First Four", "1st Round", "2nd Round", "Sweet 16", "Elite 8", "Final Four", "National Championship"]
+
+
+def tourney(today):
+    """NCAA tournament games (mid-March to early April)."""
+    if not ((today.month == 3 and today.day >= 15) or (today.month == 4 and today.day <= 10)):
+        return None
+    out = []
+    day = dt.date(today.year, 3, 15)
+    while day <= min(today + dt.timedelta(days=4), dt.date(today.year, 4, 10)):
+        d = get(f"{SITE}/scoreboard?dates={day:%Y%m%d}&groups=50&limit=400", f"scoreboard_{day:%Y%m%d}") or {}
+        for e in d.get("events") or []:
+            c = (e.get("competitions") or [{}])[0]
+            note = next((n.get("headline") for n in c.get("notes") or [] if n.get("headline")), "")
+            if not re.search(r"Men's Basketball Championship", note):
+                continue
+            g = game_of(e)
+            if not g:
+                continue
+            rnd = next((i for i, r in enumerate(ROUNDS) if r.lower() in note.lower()), None)
+            if rnd is None and re.search(r"first four|opening", note, re.I):
+                rnd = 0
+            reg = re.search(r"(East|West|South|Midwest) Region", note)
+            for t in c.get("competitors") or []:
+                sd = num(t.get("seed"))
+                g["home" if t.get("homeAway") == "home" else "away"]["seed"] = int(sd) if sd else None
+            g["round"] = rnd
+            g["region"] = reg.group(1) if reg else ""
+            out.append(g)
+        day += dt.timedelta(days=1)
+    return {"games": out} if out else None
+
+
 def main():
     now = dt.datetime.now(CENTRAL)
     today = (now - dt.timedelta(hours=4)).date()   # before 4am counts as the night before
     team_list = ((((get(f"{SITE}/teams?limit=500", "teams") or {}).get("sports") or [{}])[0].get("leagues") or [{}])[0].get("teams")) or []
+    for x in team_list:
+        team_of(x.get("team") or {})
+    d1 = set(TEAMS)
+    try:
+        prev = json.load(open(OUT, encoding="utf-8"))
+    except (OSError, ValueError):
+        prev = {}
     P = polls()
     pros = prospects(team_list)
-    results, upcoming = games(today, {p["team"] for p in pros})
-    used = {p["team"] for p in pros} | {r["team"] for poll in P for r in poll["ranks"] + poll["others"]} | \
-        {s["team"] for g in results + upcoming for s in (g["home"], g["away"])}
+    results, upcoming, protv = games(today, {p["team"] for p in pros})
+    best = best_night(today, prev.get("best"), {p["espn"]: p["rank"] for p in pros})
+    pool = players_pool()
+    confs = standings()
+    R = ratings(season_games(today, d1))
     out = {"updatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "today": today.isoformat(),
-           "polls": P, "results": results[:40], "upcoming": upcoming[:40], "prospects": pros,
-           "teams": {k: v for k, v in TEAMS.items() if k in used}}
+           "polls": P, "results": results[:40], "upcoming": upcoming[:40], "protv": protv[:60], "prospects": pros,
+           "best": best, "players": pool, "confs": confs, "ratings": R, "bubble": bubble(confs, R, P) if R else None,
+           "tourney": tourney(today), "teams": TEAMS}
     if not P and not results and not upcoming:
         print("College: nothing came back from ESPN; keeping the old file")
         return
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
-    print(f"College: {len(P)} polls, {len(results)} results, {len(upcoming)} upcoming, {len(pros)} prospects")
+    print(f"College: {len(P)} polls, {len(results)} results, {len(upcoming)} upcoming, {len(pros)} prospects, "
+          f"{len((best or {}).get('lines') or [])} best lines, {len(pool)} players, {len(confs)} conferences, {len(R)} rated teams")
 
 
 if __name__ == "__main__":
