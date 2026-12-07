@@ -134,12 +134,12 @@ function nights(){
   Object.values(N).forEach(x => { const w = x.props.filter(y => y.r === "W"); if(w.length >= 3){ w[0].pts += 15; w[0].bonus = true; } });
   PX.forEach(t => { const x = get(t.night), legs = t.legs.map(k => x.lines.find(y => y.k === k) || x.props.find(y => y.k === k));
     const r = legs.some(l => !l) ? "V" : legs.some(l => l.r === "L") ? "L" : legs.some(l => l.r === "P") ? "V" : legs.every(l => l.r === "W") ? "W" : null;
-    x.parlays.push({kind: "parlay", t, legs, r, mult: MyPicks.PARLAY_MULT[t.legs.length], pts: r === "W" ? Math.round(25 * MyPicks.PARLAY_MULT[t.legs.length]) : 0}); });
+    x.parlays.push({kind: "parlay", t, legs, r, mult: MyPicks.parlayMult(t), pts: r === "W" ? Math.round(25 * MyPicks.parlayMult(t)) : 0}); });
   Object.values(N).forEach(x => { const all = x.lines.concat(x.props, x.parlays); x.pts = all.reduce((a, it) => a + it.pts, 0);
     all.forEach(it => { if(it.r === "W") x.w++; else if(it.r === "L") x.l++; else if(it.r === "P") x.p++; else if(!it.r) x.open++; }); });
   return Object.values(N).sort((a, b) => b.n.localeCompare(a.n));
 }
-/* parlay builder / editor for one night: pick 2-4 of your open picks (game lines or player props), one per game */
+/* parlay builder / editor for one night: pick 2-4 of your open picks (game lines or player props); same-game legs follow MyPicks.checkLegs */
 const legName = it => it.kind === "prop" ? `${it.p.name} ${it.p.side} ${it.p.line} ${SL[it.p.stat] || it.p.stat}` : MyPicks.betText(it.p);
 function builder(x){
   const open = x.lines.concat(x.props).filter(it => !it.r && !MyPicks.started(it.p.t));
@@ -148,7 +148,7 @@ function builder(x){
   const chk = new Set(ed ? ed.legs : []), full = !ed && MyPicks.used(x.n) >= MyPicks.limitFor(x.n);
   return `<details class="pb" ${ed ? "open" : ""} data-night="${x.n}"><summary>${ed ? "✏️ Editing parlay" : "🎟️ Build a parlay"} <small>2 legs pays 63 · 3 legs 150 · 4 legs 300, all must win</small></summary>
     <div class="pb-legs">${open.map(it => `<label><input type="checkbox" data-leg="${esc(it.k)}" data-g="${esc(it.p.gid)}"${chk.has(it.k) ? " checked" : ""}> <b>${esc(legName(it))}</b> <small>${it.kind === "prop" ? "prop · " + esc(it.p.team || "") : `${esc(it.p.away)} @ ${esc(it.p.home)}`}</small></label>`).join("")}</div>
-    <div class="pb-foot"><span class="pb-n note">${ed ? `${chk.size} legs selected` : "Pick 2 to 4, one per game"}</span>${ed ? `<button class="btn primary" data-psave="${esc(ed.id)}">Save parlay</button><button class="btn" data-pcancel>Cancel</button>` : `<button class="btn primary" data-pmake="${x.n}"${full ? " disabled title=\"You've used all 10 picks for this night\"" : ""}>Make parlay</button>`}</div>
+    <div class="pb-foot"><span class="pb-n note">${ed ? `${chk.size} legs selected` : "Pick 2 to 4"}</span>${ed ? `<button class="btn primary" data-psave="${esc(ed.id)}">Save parlay</button><button class="btn" data-pcancel>Cancel</button>` : `<button class="btn primary" data-pmake="${x.n}"${full ? " disabled title=\"You've used all 10 picks for this night\"" : ""}>Make parlay</button>`}</div>
     <p class="note pb-msg" style="margin:6px 0 0"></p></details>`;
 }
 const show = it => TAB === "all" || (TAB === "prop" && it.kind === "prop") || (TAB === "parlay" && it.kind === "parlay") || (TAB === "lock" && it.lock) || (it.kind === "line" && it.p.type === TAB);
@@ -193,9 +193,9 @@ function draw(){
   document.querySelectorAll("details.pb").forEach(d => {
     const legs = () => [...d.querySelectorAll("input[data-leg]:checked")], msg = t => { d.querySelector(".pb-msg").textContent = t; };
     d.querySelectorAll("input[data-leg]").forEach(i => i.onchange = () => { const L = legs();
-      if(i.checked && L.filter(x => x.dataset.g === i.dataset.g).length > 1){ i.checked = false; return msg("One leg per game."); }
       if(L.length > 4){ i.checked = false; return msg("A parlay can have up to 4 legs."); }
-      const n = legs().length; d.querySelector(".pb-n").textContent = n ? `${n} leg${n === 1 ? "" : "s"} · pays ${n >= 2 ? Math.round(25 * MyPicks.PARLAY_MULT[n]) : "—"} if all win` : "Pick 2 to 4, one per game"; msg(""); });
+      const c = MyPicks.checkLegs(L.map(x => x.dataset.leg)); if(!c.ok){ i.checked = false; return msg(c.why); }
+      const n = legs().length; d.querySelector(".pb-n").textContent = n ? `${n} leg${n === 1 ? "" : "s"} · pays ${n >= 2 ? c.pays + (c.cut ? " (4 from one game)" : "") : "—"} if all win` : "Pick 2 to 4"; msg(""); });
     const mk = d.querySelector("[data-pmake]"), sv = d.querySelector("[data-psave]");
     if(mk) mk.onclick = () => { const r = MyPicks.makeParlay(legs().map(i => i.dataset.leg)); if(!r.ok) return msg(r.why); draw(); };
     if(sv) sv.onclick = () => { const r = MyPicks.updateParlay(sv.dataset.psave, legs().map(i => i.dataset.leg)); if(!r.ok) return msg(r.why); EDIT = null; draw(); };

@@ -553,7 +553,7 @@ async function earnings(){
   // parlays: every leg must win (a push or a void prop voids the ticket). Legs can be game lines or player props
   const legRes = x => typeof x.res === "string" ? x.res : x.res && x.res.you;
   Object.values(MyPicks.parlays()).filter(since).forEach(t => { const L = t.legs.map(k => list.find(y => MyPicks.key(y.gid, y.type) === k) || PR.find(p => p.key === k)); if(L.some(x => !x)) return;
-    if(L.every(x => legRes(x) === "W")){ const v = Math.round(25 * (MyPicks.PARLAY_MULT[L.length] || 0)); X.parlay += v; bn(t.night, v); if(L.length === 4) p4++; } });
+    if(L.every(x => legRes(x) === "W")){ const v = Math.round(25 * (MyPicks.parlayMult ? MyPicks.parlayMult(t) : MyPicks.PARLAY_MULT[L.length] || 0)); X.parlay += v; bn(t.night, v); if(L.length === 4) p4++; } });
   // your guys: a winning pick in a game where one of your lineup players scores 20 / 30 / 40 / 50+
   const GUY = [[50, 60], [40, 35], [30, 20], [20, 10]]; let guyMax = 0;
   const wonGames = [...new Set(list.filter(x => x.res.you === "W").map(x => x.gid))];
@@ -1183,7 +1183,7 @@ function drawRules(){
       <ul style="margin:4px 0 0;padding-left:18px"><li><b>8 to 22 picks a night</b>, depending on how many games are on (3–4 games: 12 picks; 8–11 games: 18; 12+ games: 22). Game lines, player props and parlay tickets each count as one, so choose wisely.</li>
       <li><b>🔒 Lock of the Day:</b> one pick a night pays double if it wins, −25 if it loses.</li>
       <li><b>Player props:</b> over/under a player's points, rebounds or assists (line = his season average): +15 each, +15 more for 3+ right in a night.</li>
-      <li><b>Parlays:</b> 2–4 of your picks (game lines or player props) from different games, all must win: 2 legs 63, 3 legs 150, 4 legs 300.</li>
+      <li><b>Parlays:</b> 2–4 of your picks (game lines or player props), all must win: 2 legs 63, 3 legs 150, 4 legs 300. Legs can share a game: props on different players plus that game's moneyline or spread. All 4 legs from one game pays 200.</li>
       <li><b>Beat Pulse:</b> +10 when you take the other side from Pulse and win.</li>
       <li><b>Your guys:</b> a winning pick in a game where one of your lineup players scores 20+ (+10), 30+ (+20), 40+ (+35) or 50+ (+60), with trophies for each.</li>
       <li><b>🧹 Perfect slate:</b> every spread right on a 5+ game night: free Ruby pack and a trophy.</li></ul></li>

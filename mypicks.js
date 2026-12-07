@@ -141,19 +141,38 @@ async function gradeProps(boxOf){
   return out;
 }
 
-/* ---------- parlays: 2-4 of your picks (game lines or player props) from different games on the same night; all must win ---------- */
+/* ---------- parlays: 2-4 of your picks (game lines or player props) on the same night; all must win.
+   Same-game legs: props from different players, plus that game's moneyline or spread (one of them; no over/under).
+   Up to 3 legs from one game pay full; each one past 3 cuts the payout by a third. ---------- */
 const PARLAY_MULT = {2: 2.5, 3: 6, 4: 12};
 const legOf = k => DB.picks[k] || DB.props[k] || null;
+const SAME_CUT = 2 / 3;
+function checkLegs(keys){
+  const legs = [...new Set(keys)].filter(k => legOf(k)), by = {};
+  legs.forEach(k => { const p = legOf(k); (by[p.gid] = by[p.gid] || []).push([k, p]); });
+  let cut = 1;
+  for(const L of Object.values(by)){
+    if(L.length < 2) continue;
+    const props = L.filter(([k]) => DB.props[k]), lines = L.filter(([k]) => DB.picks[k]);
+    if(new Set(props.map(([, p]) => p.pid)).size !== props.length) return {ok:false, why:"Props from the same game have to be on different players."};
+    if(lines.length > 1) return {ok:false, why:"From one game you can use its moneyline or its spread, not both."};
+    if(lines.some(([, p]) => p.type === "total")) return {ok:false, why:"An over/under can't go in a parlay with other picks from its game."};
+    if(L.length > 3) cut *= Math.pow(SAME_CUT, L.length - 3);
+  }
+  const mult = legs.length >= 2 && legs.length <= 4 ? Math.round(PARLAY_MULT[legs.length] * cut * 100) / 100 : 0;
+  return {ok: true, legs, mult, pays: Math.round(25 * mult), cut: cut < 1};
+}
+const parlayMult = t => t.mult || checkLegs(t.legs).mult || PARLAY_MULT[t.legs.length] || 0;
 function makeParlay(keys){
   const legs = [...new Set(keys)].filter(k => legOf(k));
   if(legs.length < 2 || legs.length > 4) return {ok:false, why:"A parlay needs 2 to 4 picks."};
   const P = legs.map(legOf), night = nightOf(P[0].t);
   if(P.some(p => nightOf(p.t) !== night)) return {ok:false, why:"Parlay legs must all be on the same night."};
-  if(new Set(P.map(p => p.gid)).size !== legs.length) return {ok:false, why:"Each leg has to be from a different game."};
+  const chk = checkLegs(legs); if(!chk.ok) return chk;
   if(P.some(p => started(p.t))) return {ok:false, why:"One of those games has started."};
   if(used(night) >= limitFor(night)) return {ok:false, why:`You've used all ${limitFor(night)} picks for that night.`};
   const id = "x" + Date.now().toString(36);
-  DB.parlays[id] = {id, night, legs, t: P.map(p => p.t).sort()[0], at: new Date().toISOString()};
+  DB.parlays[id] = {id, night, legs, mult: chk.mult, t: P.map(p => p.t).sort()[0], at: new Date().toISOString()};
   return done();
 }
 function updateParlay(id, keys){
@@ -229,5 +248,5 @@ function remove(k){ const p = DB.picks[k]; delete DB.picks[k]; if(p && DB.locks[
 window.MyPicks = {options, toggle, pickOf, started, finals, graded, record, betText, profit, exportData, importData, remove,
   all: () => DB.picks, count: () => Object.keys(DB.picks).length, onChange: f => listeners.push(f), SPREAD_ODDS,
   LIMIT, LIMITS, limitFor, gamesOn, nightOf, used, setLock, lockOf, locks: () => DB.locks, propsFor, toggleProp, propOf, props: () => DB.props, gradeProps,
-  PARLAY_MULT, legOf, legText, isProp: k => !!DB.props[k], makeParlay, updateParlay, removeParlay, parlays: () => DB.parlays, key: pid};
+  PARLAY_MULT, checkLegs, parlayMult, legOf, legText, isProp: k => !!DB.props[k], makeParlay, updateParlay, removeParlay, parlays: () => DB.parlays, key: pid};
 })();
