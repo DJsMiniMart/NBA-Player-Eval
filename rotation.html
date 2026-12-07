@@ -550,6 +550,10 @@ async function earnings(){
   let PR = []; try{ PR = (await MyPicks.gradeProps(getBox)).filter(since); }catch(_){}
   const propNights = {}; PR.forEach(p => { if(p.res === "W"){ X.props += 15; const n = MyPicks.nightOf(p.t); propNights[n] = (propNights[n] || 0) + 1; bn(p.t, 15, 1); } else if(p.res === "L") bn(p.t, 0, 0, 1); });
   Object.entries(propNights).forEach(([d, n]) => { if(n >= 3){ X.props += 15; bn(d, 15); } });
+  // college pick'em (The Test Tube's Saturday showcase): its own points, counted on the Saturday they were played
+  X.college = 0; let CP = {pts: 0, perfect: []};
+  if(MyPicks.college && Object.keys(MyPicks.college.all()).length){ try{ const CL = (await MyPicks.college.grade()).filter(since); CP = MyPicks.college.points(CL);
+    CL.forEach(x => { if(x.res) bn(x.t, x.pts || 0, x.res === "W" ? 1 : 0, x.res === "L" ? 1 : 0); }); CP.perfect.forEach(d => bn(d, MyPicks.college.PERFECT)); X.college = CP.pts; }catch(_){} }
   // parlays: every leg must win (a push or a void prop voids the ticket). Legs can be game lines or player props
   const legRes = x => typeof x.res === "string" ? x.res : x.res && x.res.you;
   Object.values(MyPicks.parlays()).filter(since).forEach(t => { const L = t.legs.map(k => list.find(y => MyPicks.key(y.gid, y.type) === k) || PR.find(p => p.key === k)); if(L.some(x => !x)) return;
@@ -565,7 +569,7 @@ async function earnings(){
   Object.entries(nights).forEach(([n, gids]) => { if(gids.length < 5 || (G.since && n < G.since)) return; const sp = gids.map(gid => list.find(y => y.gid === gid && y.type === "spread"));
     if(sp.every(x => x && x.res.you === "W")){ slates.push(n); if(!G.claimed["slate:" + n]){ G.claimed["slate:" + n] = 1; G.free.push("ruby"); gSave(); toast2("🧹 Perfect slate! Every spread right: free Ruby pack"); } } });
   const extra = Object.values(X).reduce((a, b) => a + b, 0);
-  EARN = {pts: pts + extra, base: pts, X, byNight: BN, guyMax, slates, locksWon, p4, props: PR, games: out.length, list: out.sort((a, b) => String(b.t).localeCompare(String(a.t)))};
+  EARN = {pts: pts + extra, base: pts, X, college: CP, byNight: BN, guyMax, slates, locksWon, p4, props: PR, games: out.length, list: out.sort((a, b) => String(b.t).localeCompare(String(a.t)))};
 }
 function pool(){ return STATS ? STATS.players.filter(p => p.g >= MING && p.mp / p.g >= 15).sort((a, b) => fpg(b) - fpg(a)) : []; }
 const statOf = id => STATS && STATS.players.find(p => p.id === id);
@@ -1128,7 +1132,7 @@ function drawGame(){
   const bal = balance();
   $("gPts").textContent = bal.toLocaleString();
   { const ops = Math.round(opsTotal()), nOps = G.cards.filter(c => c.fund && c.fund.left > 0).length;
-    $("gPtsNote").innerHTML = `${EARN.pts} from picks (${EARN.games} game${EARN.games === 1 ? "" : "s"}${EARN.X ? Object.entries({lock: "locks", pulse: "beat Pulse", props: "props", parlay: "parlays", guys: "your guys"}).filter(([k]) => EARN.X[k]).map(([k, l]) => `, ${EARN.X[k] > 0 ? "+" : ""}${EARN.X[k]} ${l}`).join("") : ""}) · ${G.game} from nightly games · ${G.bonus} daily bonus · ${G.sold + (G.refund || 0)} from sales and buyouts · ${G.spent} spent${G.spin === ymd() && G.spins[0] ? `<br>🎡 Today's prize: ${esc(G.spins[0].t)}` : ""}<br><b>Operational funds: ${ops.toLocaleString()}</b>${nOps ? ` (set aside for ${nOps} player contract${nOps === 1 ? "" : "s"})` : " (none: re-sign a player to set some aside)"}`; }
+    $("gPtsNote").innerHTML = `${EARN.pts} from picks (${EARN.games} game${EARN.games === 1 ? "" : "s"}${EARN.X ? Object.entries({lock: "locks", pulse: "beat Pulse", props: "props", parlay: "parlays", guys: "your guys", college: "college pick'em"}).filter(([k]) => EARN.X[k]).map(([k, l]) => `, ${EARN.X[k] > 0 ? "+" : ""}${EARN.X[k]} ${l}`).join("") : ""}) · ${G.game} from nightly games · ${G.bonus} daily bonus · ${G.sold + (G.refund || 0)} from sales and buyouts · ${G.spent} spent${G.spin === ymd() && G.spins[0] ? `<br>🎡 Today's prize: ${esc(G.spins[0].t)}` : ""}<br><b>Operational funds: ${ops.toLocaleString()}</b>${nOps ? ` (set aside for ${nOps} player contract${nOps === 1 ? "" : "s"})` : " (none: re-sign a player to set some aside)"}`; }
   const today = ymd(), canSpin = G.spin !== today || (G.spinX || 0) > 0; $("gDaily").disabled = false; $("gDaily").textContent = canSpin ? (G.spin === today ? "🎡 Spin again!" : `🎡 Daily +${DAILY} & spin`) : "🎡 Spun today ✓";
   const started = !!G.started;
   $("gPlay").hidden = !started;
@@ -1175,6 +1179,7 @@ function drawGame(){
 function drawRules(){
   $("gRules").innerHTML = `<p style="margin:0 0 8px"><a href="card-rules.html" style="font-weight:700">📖 Read the full rules: every number, examples and strategy →</a></p><ul style="margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px">
     <li><b>Start your team</b> with 5 free packs (15 cards). Your roster holds 20: 5 starters, 5 on the bench and 10 reserves. Reserves never play or sub in; keep them to sell or move up. New cards land in your reserves, and you can't open packs while you're over 20.</li>
+    <li><b>College pick'em:</b> every Saturday, <a href="college.html#pickem">The Test Tube</a> lines up the 5 biggest college games. Pick the winner and/or the spread on each (they don't count against your NBA picks). A right winner pays 25 × its odds (at least 10), a right spread 25, a push 5, and a <b>Perfect Saturday</b> (all 5 games picked, every pick right) adds +${window.MyPicks && MyPicks.college ? MyPicks.college.PERFECT : 50}. For fun only: no real money.</li>
     <li><b>Daily check-in and prize wheel:</b> tap 🎡 at the top once a day for <b>+${DAILY}</b> and a spin. Prizes: points (+10 up to a 500 jackpot), free Gold/Ruby/Galaxy packs, a Gold card, a wish-list player, a Scout's pick, boosts for your next night (double points, tax holiday, +5% Fantasy Five), +5 contract games, a 50% re-sign coupon, 25% off a pack, spin again, a mystery box, or a bust. Spin 7 days in a row for a free Gold pack, 30 for a free Ruby pack.</li>
     <li><b>Earn points from picks</b> on The Morning Press (Coming up → Your pick). <span class="b21">21+ · For information only</span> Points have no cash value; betting lines are shown for information only. Two parts, added together for each game:
       <ol style="margin:4px 0 0;padding-left:18px"><li><b>Every winning line pays:</b> spread or total <b>+25</b>; winner (moneyline) <b>25 × the payout</b>, at least 10, so upsets pay more (a +200 underdog is 50, a −300 favorite 10); a push is <b>+5</b>.</li>

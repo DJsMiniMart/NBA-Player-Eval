@@ -10,8 +10,8 @@ const SPREAD_ODDS = -110;
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
 
 function load(){
-  try{ const d = JSON.parse(localStorage.getItem(KEY) || "{}"); const o = d && typeof d === "object" && d.picks ? d : {picks:{}}; o.props = o.props || {}; o.parlays = o.parlays || {}; o.locks = o.locks || {}; return o; }
-  catch(_){ return {picks:{}, props:{}, parlays:{}, locks:{}}; }
+  try{ const d = JSON.parse(localStorage.getItem(KEY) || "{}"); const o = d && typeof d === "object" && d.picks ? d : {picks:{}}; o.props = o.props || {}; o.parlays = o.parlays || {}; o.locks = o.locks || {}; o.college = o.college || {}; return o; }
+  catch(_){ return {picks:{}, props:{}, parlays:{}, locks:{}, college:{}}; }
 }
 function save(d){ try{ localStorage.setItem(KEY, JSON.stringify(d)); return true; }catch(_){ return false; } }
 let DB = load();
@@ -236,11 +236,59 @@ function betText(p, b){
 }
 /* a parlay leg (game line or player prop) as short text */
 function legText(k){ const p = DB.picks[k]; if(p) return betText(p); const r = DB.props[k]; return r ? `${String(r.name).split(" ").slice(-1)[0]} ${r.side} ${r.line} ${r.stat}` : "?"; }
+
+/* ---------- College pick'em: the 5 biggest games each Saturday (The Test Tube's showcase) ----------
+   Winner and spread, picked on The Test Tube page; kept apart from NBA picks (no limit beyond 2 per game). Graded from
+   the page's results, or ESPN's college box score for anything that ended since. Points count in The Game. */
+const CESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball";
+const ckey = (gid, type) => "c" + gid + ":" + type;
+function cOptions(g){
+  const out = [];
+  out.push({type:"ml", side:g.away.team, line:null, odds:g.mlAway ?? null}, {type:"ml", side:g.home.team, line:null, odds:g.mlHome ?? null});
+  if(g.spread != null) out.push({type:"spread", side:g.away.team, line:-g.spread, odds:SPREAD_ODDS}, {type:"spread", side:g.home.team, line:g.spread, odds:SPREAD_ODDS});
+  return out;
+}
+function cToggle(g, type, side, names){
+  if(started(g.date)) return {ok:false, why:"This game has started, so picks are locked."};
+  const k = ckey(g.id, type), cur = DB.college[k];
+  if(cur && cur.side === side) delete DB.college[k];
+  else { const o = cOptions(g).find(x => x.type === type && x.side === side); if(!o) return {ok:false, why:"That line isn't available."};
+    DB.college[k] = {gid:g.id, t:g.date, home:g.home.team, away:g.away.team, names:names || {}, type, side, line:o.line, odds:o.odds, at:new Date().toISOString(), sat:nightOf(g.date)}; }
+  return done();
+}
+const cPickOf = (gid, type) => DB.college[ckey(gid, type)] || null;
+/* final scores for college picks: saved on the pick once known */
+async function cGrade(results){
+  const need = Object.values(DB.college).filter(p => !p.final);
+  if(need.length){
+    let R = results;
+    if(!R){ try{ R = ((await fetch(`data/college.json?t=${Math.floor(Date.now() / 6e5)}`).then(r => r.json())) || {}).results; }catch(_){ R = []; } }
+    let changed = false;
+    need.forEach(p => { const g = (R || []).find(x => x.id === p.gid && x.state === "post"); if(g){ p.final = [g.home.score, g.away.score]; changed = true; } });
+    await Promise.all(need.filter(p => !p.final && Date.now() - new Date(p.t) > 2.5 * 36e5).slice(0, 15).map(async p => {
+      try{ const j = await fetch(`${CESPN}/summary?event=${p.gid}`).then(r => r.json()); const c = j && j.header && j.header.competitions && j.header.competitions[0];
+        if(!c || !c.status || !c.status.type || !c.status.type.completed) return;
+        const h = c.competitors.find(x => x.homeAway === "home"), a = c.competitors.find(x => x.homeAway === "away"); p.final = [+h.score, +a.score]; changed = true; }catch(_){} }));
+    if(changed) save(DB);
+  }
+  return Object.values(DB.college).map(p => Object.assign({}, p, {res: p.final ? gradeBet(p, p.type, p.home, p.away, p.final[0], p.final[1]) : null})).sort((a, b) => String(b.t).localeCompare(String(a.t)));
+}
+/* points: a right winner pays 25 x its odds (at least 10; 15 when there were no odds), a right spread 25, a push 5;
+   Perfect Saturday: picks on all 5 showcase games and every one right, +50 */
+const CPAY = {perfect: 50};
+function cPoints(list){
+  let pts = 0; const by = {}, perfect = [];
+  list.forEach(x => { if(!x.res) return; const v = x.res === "W" ? (x.type === "ml" ? (x.odds != null ? Math.max(10, Math.round(25 * profit(x.odds, "W"))) : 15) : 25) : x.res === "P" ? 5 : 0;
+    x.pts = v; pts += v; const d = by[x.sat] = by[x.sat] || {games: new Set(), all: true, open: false}; d.games.add(x.gid); if(x.res !== "W") d.all = false; });
+  list.forEach(x => { if(!x.res && by[x.sat]) by[x.sat].open = true; });
+  Object.entries(by).forEach(([d, o]) => { if(o.games.size >= 5 && o.all && !o.open){ pts += CPAY.perfect; perfect.push(d); } });
+  return {pts, perfect};
+}
 function exportData(){ return JSON.stringify(DB, null, 1); }
 function importData(text){
   const d = JSON.parse(text);
   if(!d || typeof d.picks !== "object") throw new Error("That file isn't a My Picks backup.");
-  Object.assign(DB.picks, d.picks); Object.assign(DB.props, d.props || {}); Object.assign(DB.parlays, d.parlays || {}); Object.assign(DB.locks, d.locks || {}); save(DB); listeners.forEach(f => f());
+  Object.assign(DB.picks, d.picks); Object.assign(DB.props, d.props || {}); Object.assign(DB.parlays, d.parlays || {}); Object.assign(DB.locks, d.locks || {}); Object.assign(DB.college, d.college || {}); save(DB); listeners.forEach(f => f());
   return Object.keys(d.picks).length;
 }
 function remove(k){ const p = DB.picks[k]; delete DB.picks[k]; if(p && DB.locks[nightOf(p.t)] === k) delete DB.locks[nightOf(p.t)]; Object.keys(DB.parlays).forEach(x => { if(DB.parlays[x].legs.includes(k)) delete DB.parlays[x]; }); save(DB); listeners.forEach(f => f()); }
@@ -248,5 +296,6 @@ function remove(k){ const p = DB.picks[k]; delete DB.picks[k]; if(p && DB.locks[
 window.MyPicks = {options, toggle, pickOf, started, finals, graded, record, betText, profit, exportData, importData, remove,
   all: () => DB.picks, count: () => Object.keys(DB.picks).length, onChange: f => listeners.push(f), SPREAD_ODDS,
   LIMIT, LIMITS, limitFor, gamesOn, nightOf, used, setLock, lockOf, locks: () => DB.locks, propsFor, toggleProp, propOf, props: () => DB.props, gradeProps,
-  PARLAY_MULT, checkLegs, parlayMult, legOf, legText, isProp: k => !!DB.props[k], makeParlay, updateParlay, removeParlay, parlays: () => DB.parlays, key: pid};
+  PARLAY_MULT, checkLegs, parlayMult, legOf, legText, isProp: k => !!DB.props[k], makeParlay, updateParlay, removeParlay, parlays: () => DB.parlays, key: pid,
+  college: {options: cOptions, toggle: cToggle, pickOf: cPickOf, grade: cGrade, points: cPoints, all: () => DB.college, PERFECT: CPAY.perfect}};
 })();

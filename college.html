@@ -131,6 +131,13 @@
   .askbox{padding:12px 14px;} .askbox form{display:flex;gap:8px;} .askbox input{flex:1;font:inherit;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
   .askbox .ex{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;} .askbox .ex button{font-size:12px;padding:4px 10px;border-radius:999px;}
   #askOut .ask{padding:10px 0 0;border:0;}
+  /* pick'em */
+  .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;}
+  .pk .card{padding:11px 13px;} .pk .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+  .pk .opts button{font-size:12.5px;padding:7px 6px;text-align:center;} .pk .opts button.on{background:var(--lab);border-color:var(--lab);color:#fff;}
+  .pk .opts button:disabled{opacity:.55;cursor:default;} .pk .opts .lab{grid-column:1/-1;font:700 10.5px Inter,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin-top:2px;}
+  .pk .res{margin-top:8px;font-weight:700;font-size:12.5px;} .badge21{display:inline-block;font:700 11px Inter,sans-serif;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--dim);margin-left:6px;}
+  .stars{color:var(--fizz);letter-spacing:-1px;} .st-c{font-size:11.5px;font-weight:700;} .st-c.y{color:var(--good);} .st-c.n{color:var(--dim);}
   @media (max-width:820px){ .tb-grid{grid-template-columns:1fr;} .tv{grid-template-columns:90px minmax(0,1fr);} .tv .ch{grid-column:2;text-align:left;} .pick input{min-width:0;flex:1;} }
   @media (max-width:720px){ .poll{grid-template-columns:1fr;} h1{font-size:38px;} .pr{grid-template-columns:26px 26px minmax(0,1fr) auto 38px;} }
 </style>
@@ -165,6 +172,13 @@
     <h2 data-jump="Poll movers">Poll movers</h2>
     <p class="note">Who climbed, who slid and who's next in line, from this week's AP poll.</p>
     <div class="two" id="mov"></div>
+  </section>
+
+  <section id="pickem">
+    <h2 data-jump="Pick'em">Saturday pick'em</h2>
+    <p class="note" id="pkNote">The 5 biggest college games this Saturday. Pick the winner, the spread or both; points go to your bank in <a href="rotation.html" style="color:var(--court)">The Game</a>. <span class="badge21">21+ · for fun and information only</span></p>
+    <div class="pk" id="pkGames"></div>
+    <div class="card box" id="pkMine" style="margin-top:10px" hidden></div>
   </section>
 
   <section id="week">
@@ -230,6 +244,29 @@
     <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Projected seed list (all <span id="bubN"></span> teams)</summary><div class="card seeds" id="bubSeeds" style="margin-top:8px"></div></details>
   </section>
 
+  <section id="recruits">
+    <h2 data-jump="Recruiting">Recruiting: class of <span id="rcYear"></span></h2>
+    <p class="note" id="rcNote"></p>
+    <div class="two" style="align-items:start">
+      <div class="card scroll" id="rcClasses"></div>
+      <div><div class="row"><span class="seg" id="rcSeg"></span></div><div class="card scroll" id="rcPlayers"></div><div class="more" id="rcMore"></div></div>
+    </div>
+  </section>
+
+  <section id="portal">
+    <h2 data-jump="Portal">Transfer portal tracker</h2>
+    <p class="note">Top college players who have moved to a new school, with last season's numbers. It shows a move once ESPN lists the player at his new school.</p>
+    <div class="card" id="ptList"></div>
+  </section>
+
+  <section id="nbaclass">
+    <h2 data-jump="NBA class">From college to the NBA</h2>
+    <p class="note" id="ncNote"></p>
+    <div class="row"><span class="seg" id="ncSeg"></span></div>
+    <div class="card scroll" id="ncTable"></div>
+    <div class="more" id="ncMore"></div>
+  </section>
+
   <section id="askc">
     <h2 data-jump="Ask">Ask the Geek: college</h2>
     <p class="note">Ask about college players, teams, the polls and the bubble. It answers from this page's data.</p>
@@ -243,6 +280,7 @@
 <script src="nav.js"></script>
 <script src="jumps.js"></script>
 <script src="ask.js"></script>
+<script src="mypicks.js"></script>
 <script>
 (function(){
 "use strict";
@@ -504,6 +542,98 @@ async function loadRoster(id){
     return `<tr class="${p ? "pro" : ""}"><td class="l">${a.jersey ? `<small style="color:var(--dim)">#${esc(a.jersey)}</small> ` : ""}<b>${esc(a.displayName)}</b> <small style="color:var(--dim)">${esc((a.position && a.position.abbreviation) || "")}</small>${p ? ` <span class="tag pro">#${p.rank}</span>` : ""}</td><td>${esc(yr)}</td>
       ${s && s.gp ? `<td>${s.gp}</td><td>${f1(s.min)}</td><td>${f1(s.pts)}</td><td>${f1(s.reb)}</td><td>${f1(s.ast)}</td><td>${f1(s.fgp)}</td><td class="hi">${f2(pulseOf(s))}</td>` : `<td colspan="7" style="text-align:left;color:var(--dim)">Hasn't played</td>`}</tr>`; }).join("")}</table>`;
 }
+
+/* ---------- Saturday pick'em ---------- */
+function drawPickem(){
+  const S = D.showcase, M = window.MyPicks && MyPicks.college;
+  if(!S || !S.games.length || !M){ $("pkGames").innerHTML = `<div class="card empty">No Saturday games lined up yet. They show up once the week's schedule and lines are out.</div>`; drawMine(); return; }
+  const day = new Date(S.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
+  $("pkNote").innerHTML = `The 5 biggest college games on <b>${esc(day)}</b>. Pick the winner, the spread or both (they don't use your NBA picks). Points go to your bank in <a href="rotation.html" style="color:var(--court)">The Game</a>: a right winner pays 25 × its odds, a right spread 25, and all 5 games right is a <b>Perfect Saturday</b> (+${M.PERFECT}). <span class="badge21">21+ · for fun and information only</span>`;
+  const ab = id => T(id).abbr || T(id).name, odd = v => v == null ? "" : v > 0 ? "+" + v : String(v);
+  $("pkGames").innerHTML = S.games.map(g => { const lock = MyPicks.started(g.date), O = M.options(g);
+    const btn = o => { const cur = M.pickOf(g.id, o.type), on = cur && cur.side === o.side;
+      const txt = o.type === "ml" ? `${esc(ab(o.side))}${o.odds != null ? ` <small>${odd(o.odds)}</small>` : ""}` : `${esc(ab(o.side))} ${o.line === 0 ? "PK" : (o.line > 0 ? "+" : "") + o.line}`;
+      return `<button class="${on ? "on" : ""}" data-pk="${esc(g.id)}|${o.type}|${esc(o.side)}"${lock ? " disabled" : ""}>${txt}</button>`; };
+    return `<div class="card g"><div class="when">${esc(when(g.date))}<span>${g.tv ? "📺 " + esc(g.tv) : ""}</span></div>
+      ${side(g.away, false)}${side(g.home, false)}
+      <div class="opts"><span class="lab">Winner</span>${O.filter(o => o.type === "ml").map(btn).join("")}${O.some(o => o.type === "spread") ? `<span class="lab">Spread</span>${O.filter(o => o.type === "spread").map(btn).join("")}` : ""}</div>
+      ${lock ? `<div class="res" style="color:var(--dim)">Picks are locked: this game has started.</div>` : ""}</div>`; }).join("");
+  $("pkGames").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { const [gid, type, sd] = b.dataset.pk.split("|"), g = S.games.find(x => x.id === gid);
+    const r = M.toggle(g, type, sd, {[g.home.team]: T(g.home.team).name, [g.away.team]: T(g.away.team).name}); if(!r.ok) alert(r.why); drawPickem(); });
+  drawMine();
+}
+async function drawMine(){
+  const M = window.MyPicks && MyPicks.college; if(!M || !Object.keys(M.all()).length){ $("pkMine").hidden = true; return; }
+  const L = await M.grade(D.results), P = M.points(L), nm = (p, id) => (p.names && p.names[id]) || T(id).name;
+  const txt = p => p.type === "ml" ? `${esc(nm(p, p.side))} to win` : `${esc(nm(p, p.side))} ${p.line === 0 ? "PK" : (p.line > 0 ? "+" : "") + p.line}`;
+  const w = L.filter(x => x.res === "W").length, l = L.filter(x => x.res === "L").length;
+  $("pkMine").hidden = false;
+  $("pkMine").innerHTML = `<h4>Your college picks <small style="font:500 12px Inter;color:var(--dim);text-transform:none">${w}-${l}${L.some(x => x.res === "P") ? `-${L.filter(x => x.res === "P").length}` : ""} · ${P.pts} points${P.perfect.length ? ` · ${P.perfect.length} Perfect Saturday${P.perfect.length > 1 ? "s" : ""}` : ""}</small></h4>` +
+    L.slice(0, 12).map(p => `<div class="li"><span class="grow">${txt(p)} <small>${esc(nm(p, p.away))} at ${esc(nm(p, p.home))} · ${esc(new Date(p.t).toLocaleDateString("en-US", {month: "short", day: "numeric"}))}</small></span>${p.res ? `<b class="${p.res === "W" ? "W" : p.res === "L" ? "L" : ""}">${p.res === "W" ? `+${p.pts}` : p.res === "L" ? "Lost" : "Push +5"}</b>${p.final ? ` <small>${p.final[1]}-${p.final[0]}</small>` : ""}` : `<small>${MyPicks.started(p.t) ? "Waiting on the final" : "Open"}</small>`}</div>`).join("");
+}
+/* ---------- recruiting ---------- */
+let RCF = "all", RCALL = false;
+function drawRecruits(){
+  const RC = D.recruits; if(!RC){ $("rcYear").textContent = ""; $("rcPlayers").innerHTML = `<div class="empty">Recruiting data isn't in yet.</div>`; return; }
+  $("rcYear").textContent = RC.year;
+  const top100 = RC.players.filter(x => x.rank <= 100), c100 = top100.filter(x => x.team).length;
+  $("rcNote").innerHTML = `Where the top high school players in the class of ${RC.year} are headed, from ESPN's rankings. <b>${c100}</b> of the top 100 have committed. Class rankings are our math: each commit is worth more the higher his ESPN grade (a five-star counts several times a three-star), added up by school.`;
+  const stars = n => `<span class="stars">${"★".repeat(n)}</span>`;
+  $("rcClasses").innerHTML = `<table class="tbl"><tr><th>#</th><th class="l">Best classes</th><th>Commits</th><th>5★</th><th>4★</th><th class="l">Top recruit</th><th>Score</th></tr>${RC.classes.slice(0, 15).map((c, i) =>
+    `<tr><td>${i + 1}</td><td class="l">${logo(c.team, "")}${D.teams[c.team] ? tn(c.team) : "?"}</td><td>${c.n}</td><td>${c.five || ""}</td><td>${c.four || ""}</td><td class="l">${c.best ? `${esc(c.best.name)} <small style="color:var(--dim)">#${c.best.rank}</small>` : ""}</td><td class="hi">${c.pts}</td></tr>`).join("")}</table>`;
+  const F = {all: ["Top 150", () => true], open: ["Uncommitted", x => !x.team], yes: ["Committed", x => !!x.team]};
+  $("rcSeg").innerHTML = Object.entries(F).map(([k, [l]]) => `<button data-rc="${k}" class="${k === RCF ? "on" : ""}">${l}</button>`).join("");
+  $("rcSeg").querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { RCF = b.dataset.rc; drawRecruits(); });
+  const list = RC.players.filter(F[RCF][1]);
+  $("rcPlayers").innerHTML = `<table class="tbl"><tr><th>#</th><th class="l">Player</th><th></th><th class="l">Hometown</th><th class="l">Going to</th></tr>${list.slice(0, RCALL ? 150 : 25).map(x =>
+    `<tr><td>${x.rank}</td><td class="l"><b>${esc(x.name)}</b> <small style="color:var(--dim)">${esc(x.pos)}${x.ht ? " · " + esc(x.ht) + '"' : ""}</small></td><td>${stars(x.stars)}</td><td class="l"><small>${esc(x.from)}</small></td>
+     <td class="l">${x.team ? `${logo(x.team, "")}${D.teams[x.team] ? tn(x.team) : "?"} <span class="st-c y">${esc(x.status)}</span>` : `<span class="st-c n">Uncommitted${x.finalists > 1 ? ` · ${x.finalists} schools` : ""}</span>`}</td></tr>`).join("")}</table>`;
+  $("rcMore").innerHTML = list.length > 25 ? `<button id="rcBtn">${RCALL ? "Show fewer" : `Show all ${list.length}`}</button>` : "";
+  if($("rcBtn")) $("rcBtn").onclick = () => { RCALL = !RCALL; drawRecruits(); };
+}
+/* ---------- transfer portal ---------- */
+function drawPortal(){
+  const P = D.portal;
+  if(!P || (!P.active && !(P.moves || []).length)){
+    $("ptList").innerHTML = `<div class="empty">The portal opens after the season. Right now we're keeping tabs on <b>${P ? P.tracked : "the top"}</b> players' schools; from early April through the summer, this lists every one who moves, where he went and what he did last season.</div>`; return; }
+  const M = P.moves || [];
+  $("ptList").innerHTML = M.length ? `<div class="scroll"><table class="tbl"><tr><th class="l">Player</th><th class="l">From</th><th class="l">To</th><th>PTS</th><th>REB</th><th>AST</th><th>Pulse</th><th>Seen</th></tr>${M.map(x =>
+    `<tr><td class="l"><b>${esc(x.name)}</b> <small style="color:var(--dim)">${esc(x.pos || "")}</small></td><td class="l">${logo(x.team, "")}${D.teams[x.team] ? tn(x.team) : "?"}</td><td class="l">${logo(x.to, "")}${D.teams[x.to] ? tn(x.to) : "?"}</td>
+     <td>${f1(x.pts)}</td><td>${f1(x.reb)}</td><td>${f1(x.ast)}</td><td class="hi">${f2(x.pulse)}</td><td><small>${esc(new Date(x.seen + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"}))}</small></td></tr>`).join("")}</table></div>`
+    : `<div class="empty">The portal is open. No moves among the ${P.tracked} players we track yet${P.checked ? ` (checked ${esc(new Date(P.checked + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"}))})` : ""}.</div>`;
+}
+/* ---------- NBA class ---------- */
+let NCS = "pick", NCALL = false;
+function drawNBAClass(){
+  const N = D.nbaclass; if(!N || !N.picks.length){ $("nbaclass").hidden = true; return; }
+  const played = N.picks.some(x => x.g);
+  $("ncNote").innerHTML = played ? `How the ${N.year} draft class is doing in the NBA, and where each one played in college. Click a name for his NBA page.` : `Where the ${N.year} draft picks played in college. Their NBA numbers fill in once the season starts.`;
+  const S = {pick: ["Draft order", (a, b) => (a.pick || 99) - (b.pick || 99)], pulse: ["Best Pulse", (a, b) => (b.g >= 5 ? b.pulse : -1) - (a.g >= 5 ? a.pulse : -1)], pts: ["Most points", (a, b) => (b.pts || 0) - (a.pts || 0)]};
+  $("ncSeg").innerHTML = played ? Object.entries(S).map(([k, [l]]) => `<button data-nc="${k}" class="${k === NCS ? "on" : ""}">${l}</button>`).join("") : "";
+  $("ncSeg").querySelectorAll("[data-nc]").forEach(b => b.onclick = () => { NCS = b.dataset.nc; drawNBAClass(); });
+  const byName = {}; Object.keys(D.teams).filter(id => D.teams[id].conf).forEach(id => { byName[fold(T(id).name)] = id; byName[fold(T(id).abbr)] = byName[fold(T(id).abbr)] || id; });
+  const school = c => { const all = String(c || "").split(/\s*,\s*/).filter(Boolean), last = all[all.length - 1] || "", id = byName[fold(last)];
+    const other = all.length > 1 ? ` <small style="color:var(--dim)">(also ${esc(all.slice(0, -1).join(", "))})</small>` : "";
+    return (id ? `${logo(id, "")}${tn(id, last)}` : esc(last || "—")) + other; };
+  const list = N.picks.slice().sort(S[NCS][1]);
+  $("ncTable").innerHTML = `<table class="tbl"><tr><th>Pick</th><th class="l">Player</th><th class="l">College</th><th>Team</th>${played ? "<th>G</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>Pulse</th>" : ""}</tr>${list.slice(0, NCALL ? 99 : 30).map(x =>
+    `<tr><td>${x.pick}</td><td class="l">${x.name === x.id ? `<span style="color:var(--dim)">Name not listed yet</span>` : `<a href="pe.html#/player/${encodeURIComponent(x.id)}"><b>${esc(x.name)}</b></a>`}</td><td class="l">${school(x.college)}</td><td>${esc(x.now || x.team)}${x.now && x.now !== x.team ? ` <small style="color:var(--dim)">(by ${esc(x.team)})</small>` : ""}</td>
+     ${played ? (x.g ? `<td>${x.g}</td><td>${f1(x.min)}</td><td>${f1(x.pts)}</td><td>${f1(x.reb)}</td><td>${f1(x.ast)}</td><td class="hi">${f2(x.pulse)}</td>` : `<td colspan="6" style="text-align:left;color:var(--dim)">Hasn't played</td>`) : ""}</tr>`).join("")}</table>`;
+  $("ncMore").innerHTML = list.length > 30 ? `<button id="ncBtn">${NCALL ? "Show fewer" : `Show all ${list.length}`}</button>` : "";
+  if($("ncBtn")) $("ncBtn").onclick = () => { NCALL = !NCALL; drawNBAClass(); };
+}
+/* ---------- offseason mode: April (after the title game) to October ---------- */
+function offseason(){
+  const d = new Date(D.today + "T12:00:00"), m = d.getMonth() + 1;
+  const off = (m === 4 && d.getDate() >= 8) || (m >= 5 && m <= 10);
+  if(!off) return;
+  const main = document.querySelector("main"), after = $("madness").hidden ? $("teamSec") : $("madness");
+  ["portal", "recruits", "nbaclass"].forEach(id => after.after($(id)));
+  // in-season sections with nothing new to show step aside
+  [["pickem", !D.showcase], ["week", !D.upcoming.length], ["protv", !(D.protv || []).length], ["results", !D.results.length], ["best", true], ["movers", true], ["poy", true], ["bubble", true], ["cpulse", true]]
+    .forEach(([id, hide]) => { if(hide) $(id).hidden = true; });
+  $("pulse").insertAdjacentHTML("afterbegin", `<div><b>Offseason</b>The draft, recruiting and the portal are up top</div>`);
+}
 /* ---------- Ask (college) ---------- */
 function setupAsk(){
   if(!window.Ask) return; Ask.css();
@@ -523,7 +653,7 @@ async function init(){
   $("pulse").innerHTML = [top ? `<div><b>${esc(T(top.team).name)}</b>No. 1 in the AP poll${top.fpv ? ` (${top.fpv} first-place votes)` : ""}</div>` : "",
     `<div><b>${clash}</b>Top 25 vs Top 25 games this week</div>`, `<div><b>${ups}</b>upset${ups === 1 ? "" : "s"} in the last 3 days</div>`,
     `<div><b>${D.prospects.length}</b>draft prospects tracked</div>`].join("");
-  [drawMadness, drawPoll, drawMovers, drawGames, drawTV, drawBest, drawPros, drawCP, drawPOY, drawConfs, drawBubble, setupPicker, setupAsk].forEach(f => { try{ f(); }catch(e){ console.error(f.name, e); } });
+  [drawMadness, drawPoll, drawMovers, drawPickem, drawGames, drawTV, drawBest, drawPros, drawCP, drawPOY, drawConfs, drawBubble, drawRecruits, drawPortal, drawNBAClass, offseason, setupPicker, setupAsk].forEach(f => { try{ f(); }catch(e){ console.error(f.name, e); } });
 }
 init();
 })();

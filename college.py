@@ -157,8 +157,7 @@ def showcase(upcoming, today):
     sat = today + dt.timedelta(days=(5 - today.weekday()) % 7)
     day = lambda g: dt.datetime.fromisoformat(g["date"].replace("Z", "+00:00")).astimezone(CENTRAL).date()
     games = [g for g in upcoming if day(g) == sat and g["state"] == "pre"]
-    with_line = [g for g in games if g.get("spread") is not None]
-    pick = sorted(with_line or games, key=lambda g: (-g["heat"], g["date"]))[:5]
+    pick = sorted(games, key=lambda g: (-g["heat"], g["date"]))[:5]   # by size only, so the 5 don't change when lines post
     return {"date": sat.isoformat(), "games": sorted(pick, key=lambda g: g["date"])} if pick else None
 
 
@@ -468,7 +467,7 @@ def recruits(today, prev):
     classes = sorted(by.values(), key=lambda c: -c["pts"])[:40]
     for c in classes:
         c["pts"] = round(c["pts"], 1)
-    ranked = sorted([x for x in out if x["rank"]], key=lambda x: x["rank"])
+    ranked = sorted([x for x in out if x["rank"] and (x["grade"] or 0) >= 70], key=lambda x: x["rank"])   # unrated recruits carry other ranks
     return {"year": year, "fetched": today.isoformat(), "total": len(out), "committed": sum(1 for x in out if x["team"]),
             "players": ranked[:150], "classes": classes}
 
@@ -533,7 +532,7 @@ def nba_class():
         g = (st or {}).get("g") or 0
         per = lambda k: round(st[k] / g, 1) if st and g else None
         out.append({"id": pid, "name": b.get("name") or (st or {}).get("name") or pid, "pick": d.get("pick"), "round": d.get("round"),
-                    "team": NBA_CODE.get(d.get("team"), d.get("team")), "now": (st or {}).get("team"), "college": b.get("college") or "",
+                    "team": NBA_CODE.get(d.get("team"), d.get("team")), "now": NBA_CODE.get((st or {}).get("team"), (st or {}).get("team")), "college": b.get("college") or "",
                     "g": g, "min": per("mp"), "pts": per("pts"), "reb": per("trb"), "ast": per("ast"), "pulse": round(st["value"], 2) if st and st.get("value") is not None and g else None})
     out.sort(key=lambda x: x["pick"] or 99)
     return {"year": year, "picks": out}
