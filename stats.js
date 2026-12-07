@@ -16,12 +16,13 @@ const n1 = v => v == null || !isFinite(v) ? "—" : v.toFixed(1);
 const n3 = v => v == null || !isFinite(v) ? "—" : v.toFixed(3);
 const pc = v => v == null || !isFinite(v) ? "—" : (v * 100).toFixed(1);
 const sg = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + v.toFixed(1);
+const sgi = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + Math.round(v);
 async function getJSON(p){ try{ const r = await fetch(p + "?t=" + Date.now()); return r.ok ? await r.json() : null; }catch(_){ return null; } }
 
 let LEAGUE = null, PLAYERS = null, PLOGS = null, IDS = new Map(), REC = {};
 /* filters: every game-level filter works for teams and players; the last few are players only */
-const FDEF = {games:"all", loc:"all", opp:"all", res:"all", when:"all", from:"", to:"", rest:"all", margin:"all", after:"all", role:"all", mins:"0", pos:"all", age:"all"};
-const GAMEK = ["games", "loc", "opp", "res", "when", "from", "to", "rest", "margin", "after", "role", "mins"], PLAYERK = ["pos", "age"];
+const FDEF = {qtr:"all", games:"all", loc:"all", opp:"all", res:"all", when:"all", from:"", to:"", rest:"all", margin:"all", after:"all", role:"all", mins:"0", pos:"all", age:"all"};
+const GAMEK = ["qtr", "games", "loc", "opp", "res", "when", "from", "to", "rest", "margin", "after", "role", "mins"], PLAYERK = ["pos", "age"];
 const T = Object.assign({}, FDEF, {conf:"all", mode:"pg", sort:"pe", dir:-1});
 const L = {mode:"pg"};
 const P = Object.assign({}, FDEF, {q:"", team:"", qual:true, mode:"pg", sort:"pe", dir:-1});
@@ -39,6 +40,31 @@ function context(){
     return {o: new Set(R.slice().sort((a, b) => b.o - a.o).slice(0, 10).map(x => x.c)), d: new Set(R.slice().sort((a, b) => a.d - b.d).slice(0, 10).map(x => x.c))}; };
   games.forEach(g => { if(g[1] !== day){ day = g[1]; TOP[day] = rank(); }
     const ps = (poss(g[4]) + poss(g[5])) / 2; [[g[2], g[4], g[5]], [g[3], g[5], g[4]]].forEach(([c, me, them]) => { const a = acc[c] = acc[c] || {n: 0, pf: 0, pa: 0, ps: 0}; a.n++; a.pf += me[0]; a.pa += them[0]; a.ps += ps; }); });
+}
+/* ---------- quarters: box scores by period (data/teams/qlogs.json) ---------- */
+let QLOGS = null, QI = {}, QT = null, QT_F = null;
+const qOk = (f, per) => f === "all" || (f === "ot" ? per >= 5 : f === "h1" ? per <= 2 : f === "h2" ? per >= 3 : f === "4ot" ? per >= 4 : per === +f);
+const QNAME = {"1": "1st quarters", "2": "2nd quarters", "3": "3rd quarters", "4": "4th quarters", ot: "overtimes", h1: "1st halves", h2: "2nd halves (and OT)", "4ot": "4th quarters and OT"};
+async function loadQuarters(){
+  if(QLOGS) return true;
+  const [q, pl] = await Promise.all([getJSON("data/teams/qlogs.json"), PLOGS ? PLOGS : getJSON("data/teams/plogs.json")]);
+  if(!q || !pl) return false;
+  QLOGS = q; PLOGS = pl; QI = {};
+  Object.entries(q.players).forEach(([pid, rows]) => { const m = QI[pid] = new Map(); rows.forEach(r => { if(!m.has(r[0])) m.set(r[0], []); m.get(r[0]).push(r); }); });
+  return true;
+}
+/* each team's line for the chosen quarters of each game, added up from its players (team rebounds aren't in it) */
+function quarterTeams(f){
+  const out = {}, G = PLOGS.games;
+  Object.entries(QI).forEach(([pid, m]) => {
+    const logs = (PLOGS.players[pid] || [null, []])[1], home = new Map(logs.map(x => [x[0], x[1] === 1]));
+    m.forEach((rows, gi) => { if(!home.has(gi)) return; const g = G[gi], team = home.get(gi) ? g[2] : g[3], o = out[g[0]] = out[g[0]] || {pers: new Set()};
+      rows.forEach(r => { o.pers.add(r[1]); if(!qOk(f, r[1])) return; const L = o[team] = o[team] || COLS.map(() => 0);
+        L[I.pts] += r[3]; L[I.ast] += r[4]; L[I.dreb] += r[5]; L[I.oreb] += r[6]; L[I.stl] += r[7]; L[I.blk] += r[8]; L[I.tov] += r[9];
+        L[I.fgm] += r[10]; L[I.fga] += r[11]; L[I.fg3m] += r[12]; L[I.fg3a] += r[13]; L[I.ftm] += r[14]; L[I.fta] += r[15]; }); });
+  });
+  Object.values(out).forEach(o => { o.min = [...o.pers].filter(p => qOk(f, p)).reduce((a, p) => a + (p >= 5 ? 5 : 12), 0); });
+  return out;
 }
 const oppOk2 = (f, c, d) => { if(f === "all") return true; if(f === "topD" || f === "topO"){ const t = TOP[d]; return !!t && t[f === "topD" ? "d" : "o"].has(c); }
   if(f.startsWith("div:")) return DIV[f.slice(4)].split(" ").includes(c); if(f.startsWith("team:")) return c === f.slice(5); return oppOk(f, c); };
@@ -77,7 +103,7 @@ function describe(F, isP){
     : F.opp.startsWith("div:") ? `vs the ${F.opp.slice(4)} Division` : F.opp.startsWith("team:") ? `vs the ${(TEAMS[F.opp.slice(5)] || {}).n || F.opp.slice(5)}` : F.opp !== "all" ? `vs the ${F.opp}` : "";
   const when = F.when === "pre" ? "before the All-Star break" : F.when === "post" ? "after the All-Star break" : F.when === "custom" ? [F.from && `from ${F.from}`, F.to && `to ${F.to}`].filter(Boolean).join(" ")
     : F.when !== "all" ? new Date(F.when + "-15T12:00:00").toLocaleDateString("en-US", {month: "long", year: "numeric"}) : "";
-  return [F.games !== "all" ? `last ${F.games} games` : "", F.loc !== "all" ? `${F.loc} games` : "", opp, F.res === "w" ? "wins" : F.res === "l" ? "losses" : "", when,
+  return [F.qtr !== "all" ? QNAME[F.qtr] : "", F.games !== "all" ? `last ${F.games} games` : "", F.loc !== "all" ? `${F.loc} games` : "", opp, F.res === "w" ? "wins" : F.res === "l" ? "losses" : "", when,
     F.rest === "b2b" ? "2nd night of back-to-backs" : F.rest === "1" ? "on 1 day of rest" : F.rest === "2" ? "on 2+ days of rest" : "",
     F.margin === "close" ? "games decided by 5 or less" : F.margin === "blow" ? "blowouts (15+)" : F.margin === "ot" ? "overtime games" : "", F.after === "w" ? "after a win" : F.after === "l" ? "after a loss" : "",
     isP && F.role === "start" ? "games he started" : isP && F.role === "bench" ? "games off the bench" : "", isP && F.mins !== "0" ? `games with ${F.mins}+ minutes` : "",
@@ -102,6 +128,7 @@ function teamRows(){
   return Object.entries(by).filter(([c]) => T.conf === "all" || (T.conf === "East") === EAST.includes(c)).map(([c, list]) => {
     let games = list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).filter(g => gameOk(T, CTX[g.gid + ":" + c], g.home, g.me[0] > g.them[0]));
     if(T.games !== "all") games = games.slice(-(+T.games));
+    if(T.qtr !== "all" && QT) games = games.map(g => { const q = QT[g.gid]; return q && q[c] && q[g.opp] && q.min ? Object.assign({}, g, {me: q[c], them: q[g.opp], min: q.min, clutch: false}) : null; }).filter(Boolean);
     const n = games.length;
     const t = COLS.map(() => 0), o = COLS.map(() => 0);
     let w = 0, min = 0;
@@ -146,10 +173,14 @@ function moreCount(x, F, isP){   // how many of the "More filters" are on, shown
   const ks = ["when", "rest", "margin", "after"].concat(isP ? ["mins", "pos", "age"] : []), n = ks.filter(k => F[k] !== FDEF[k]).length;
   $(x + "Count").textContent = n || ""; if(n) $(x + "More").open = true;
 }
-function drawTeams(){
+async function drawTeams(){
+  if(T.qtr !== "all"){
+    if(!QLOGS){ $('teamTable').innerHTML = `<div class="empty">Loading every quarter…</div>`; if(!(await loadQuarters())){ $('teamTable').innerHTML = `<div class="empty">Quarter-by-quarter stats aren't ready yet. They fill in with tonight's update.</div>`; return; } }
+    if(QT_F !== T.qtr){ QT = quarterTeams(T.qtr); QT_F = T.qtr; }
+  }
   const fl = describe(T, false), anyT = GAMEK.some(k => T[k] !== FDEF[k]);
   $('tReset').hidden = !anyT; moreCount("t", T, false);
-  $('tFilterNote').hidden = !anyT; if(anyT) $('tFilterNote').textContent = `Showing ${fl.join(", ")}. Teams with no games that match are left out.${/500/.test(T.opp) ? " Records for .500 are each team's record today." : ""}`;
+  $('tFilterNote').hidden = !anyT; if(anyT) $('tFilterNote').textContent = `Showing ${fl.join(", ")}. Teams with no games that match are left out.${/500/.test(T.opp) ? " Records for .500 are each team's record today." : ""}${T.qtr !== "all" ? " By quarter, W and L are quarters won and lost, numbers add up the players (no team rebounds), and clutch, paint and bench columns don't apply." : ""}`;
   if(!LEAGUE || !LEAGUE.games.length){ $('teamTable').innerHTML = `<div class="empty">No games yet this season.</div>`; return; }
   const rows = teamRows().filter(r => r.n);
   const col = TCOLS.find(c => c[0] === T.sort) || TCOLS[7];
@@ -185,6 +216,12 @@ function filteredRows(){
       return gameOk(P, CTX[g[0] + ":" + me], home, won) && (P.role === "all" || (P.role === "start") === (x[2] === 1)) && (+x[3] || 0) >= +P.mins; });
     if(P.games !== "all") L = L.slice(-(+P.games));
     if(!L.length) return;
+    if(P.qtr !== "all"){   // only the chosen quarters of those games
+      const m = QI[pid]; if(!m) return;
+      const Lq = [];
+      L.forEach(x => { const rows = (m.get(x[0]) || []).filter(r => qOk(P.qtr, r[1])); if(!rows.length) return; const v = Array(15).fill(0); rows.forEach(r => { for(let i = 0; i < 15; i++) v[i] += r[2 + i]; }); if(v[0] <= 0) return; v[0] = v[0] / 60; Lq.push([x[0], x[1], x[2], ...v]); });
+      L = Lq; if(!L.length) return;
+    }
     const last = L[L.length - 1], g = G[last[0]], team = last[1] === 1 ? g[2] : g[3];
     const t = Array(15).fill(0); let dd = 0, td = 0, high = 0;
     L.forEach(x => { for(let i = 0; i < 15; i++) t[i] += +x[3 + i] || 0; const cats = [x[4], x[6] + x[7], x[5], x[8], x[9]].filter(v => v >= 10).length; dd += cats >= 2; td += cats >= 3; high = Math.max(high, x[4]); });
@@ -213,7 +250,7 @@ function players(useFilters){
     /* Clutch Pulse: the Pulse formula on crunch-time stats only (last 5 min of the 4th/OT, score within 5), per crunch-time minute; 0 if none */
     o.cpe = o.cmin ? ((r[PC.c_pts]||0) + 2*(r[PC.c_ast]||0) + (r[PC.c_reb]||0) + 2*(r[PC.c_stl]||0) + 2*(r[PC.c_blk]||0) - 2*(r[PC.c_tov]||0)) / o.cmin : 0;
     o.qcl = o.cmin >= CLUTCH_MIN;
-    o.qual = g >= minG && mins / g >= 10;
+    o.qual = g >= minG && mins / g >= (useFilters && P.qtr !== "all" ? (/^h/.test(P.qtr) ? 5 : 2.5) : 10);   // 10 minutes a game, scaled down for a quarter or half
     o.qfg = r[PC.fgm] >= Math.max(2, Math.ceil(300 * frac));
     o.q3 = r[PC.fg3m] >= Math.max(1, Math.ceil(82 * frac));
     o.qft = r[PC.ftm] >= Math.max(1, Math.ceil(125 * frac));
@@ -319,6 +356,7 @@ const CLUTCH_COLS = ["cpe", "cmin", "cpts", "cfgp", "cpm"];
 async function drawPlayers(){
   const on = pFiltered(), anyP = on || PLAYERK.some(k => P[k] !== FDEF[k]);
   $('pReset').hidden = !anyP; moreCount("p", P, true);
+  if(P.qtr !== "all" && !QLOGS){ $('playerTable').innerHTML = `<div class="empty">Loading every quarter…</div>`; if(!(await loadQuarters())){ $('playerTable').innerHTML = `<div class="empty">Quarter-by-quarter stats aren't ready yet. They fill in with tonight's update.</div>`; return; } }
   if(on && !PLOGS){ $('playerTable').innerHTML = `<div class="empty">Loading every game…</div>`; PLOGS = await getJSON("data/teams/plogs.json"); if(!PLOGS){ $('playerTable').innerHTML = `<div class="empty">Couldn't load the game-by-game stats. Try again in a minute.</div>`; return; } }
   const fl = describe(P, true);
   const mnote = P.mode === "p36" ? "Per 36 = his numbers for every 36 minutes he plays (minutes stay per game)." : P.mode === "p100" ? "Per 100 poss = his numbers for every 100 possessions his team plays while he's on the floor, estimated from his minutes and his team's pace (minutes stay per game)." : "";
@@ -340,6 +378,45 @@ async function drawPlayers(){
   });
 }
 
+/* ---------- On/Off: the team's numbers with each player on the floor vs on the bench, from every five-man stretch ---------- */
+const O = {team: "", with: "", without: "", games: "all", loc: "all"}, TFILE = {};
+async function drawOnOff(){
+  const code = O.team; if(!code) return;
+  if(!TFILE[code]){ $('onoffTable').innerHTML = `<div class="empty">Loading…</div>`; TFILE[code] = await getJSON(`data/teams/${code}.json`); }
+  const F = TFILE[code];
+  if(!F || !F.stints || !F.stints.length){ $('onoffSum').innerHTML = ""; $('onoffTable').innerHTML = `<div class="empty">No lineup data for this team yet.</div>`; return; }
+  const names = F.names || {};
+  // which games: the team's games, newest last, then home/away and last N
+  const info = {}; ((LEAGUE && LEAGUE.games) || []).forEach(g => { if(g[2] === code || g[3] === code) info[g[0]] = {d: g[1], home: g[2] === code}; });
+  let gids = Object.keys(info).filter(gid => O.loc === "all" || (O.loc === "home") === info[gid].home).sort((a, b) => info[a].d < info[b].d ? -1 : info[a].d > info[b].d ? 1 : 0);
+  if(O.games !== "all") gids = gids.slice(-(+O.games));
+  const keep = new Set(gids);
+  let S = F.stints.filter(x => keep.has(x[0]));
+  // who's played the most, for the menus
+  const secs = {}; F.stints.forEach(x => x[1].split(",").forEach(pid => secs[pid] = (secs[pid] || 0) + x[2]));
+  const roster = Object.keys(secs).sort((a, b) => secs[b] - secs[a]);
+  const opts = sel => `<option value="">Anyone</option>${roster.map(pid => `<option value="${pid}"${pid === sel ? " selected" : ""}>${esc(names[pid] || pid)}</option>`).join("")}`;
+  $('oWith').innerHTML = opts(O.with); $('oWithout').innerHTML = opts(O.without);
+  if(O.with) S = S.filter(x => x[1].split(",").includes(O.with));
+  if(O.without) S = S.filter(x => !x[1].split(",").includes(O.without));
+  const tot = S.reduce((a, x) => { a.s += x[2]; a.pf += x[3]; a.pa += x[4]; a.pof += x[5]; a.poa += x[6]; return a; }, {s: 0, pf: 0, pa: 0, pof: 0, poa: 0});
+  const rt = (pts, ps) => ps ? 100 * pts / ps : null;
+  const tn = TEAMS[code] ? TEAMS[code].n : code, cond = [O.with && `with ${names[O.with]}`, O.without && `without ${names[O.without]}`].filter(Boolean).join(" and ");
+  $('onoffSum').innerHTML = tot.s ? `<p class="note" style="margin:0 0 8px"><b>${esc(tn)}</b>${cond ? " " + esc(cond) + " on the floor" : ""}${O.games !== "all" ? `, last ${O.games} games` : ""}${O.loc !== "all" ? `, ${O.loc}` : ""}:</p>
+    <div class="oo-sum"><div><span>Minutes</span><b>${n0(tot.s / 60)}</b></div><div><span>+/-</span><b>${sgi(tot.pf - tot.pa)}</b></div><div><span>ORtg</span><b>${n1(rt(tot.pf, tot.pof))}</b></div><div><span>DRtg</span><b>${n1(rt(tot.pa, tot.poa))}</b></div><div><span>Net</span><b>${sg(rt(tot.pf, tot.pof) - rt(tot.pa, tot.poa))}</b></div></div>` : "";
+  if(!tot.s){ $('onoffTable').innerHTML = `<div class="empty">No minutes match.${O.with && O.without ? " Those two may never have been on the floor that way." : ""}</div>`; return; }
+  const rows = roster.filter(pid => pid !== O.with && pid !== O.without).map(pid => {
+    const on = {s: 0, pf: 0, pa: 0, pof: 0, poa: 0}, off = {s: 0, pf: 0, pa: 0, pof: 0, poa: 0};
+    S.forEach(x => { const o = x[1].split(",").includes(pid) ? on : off; o.s += x[2]; o.pf += x[3]; o.pa += x[4]; o.pof += x[5]; o.poa += x[6]; });
+    const netOn = on.pof && on.poa ? rt(on.pf, on.pof) - rt(on.pa, on.poa) : null, netOff = off.pof && off.poa ? rt(off.pf, off.pof) - rt(off.pa, off.poa) : null;
+    return {pid, name: names[pid] || pid, min: on.s / 60, pm: on.pf - on.pa, ortg: rt(on.pf, on.pof), drtg: rt(on.pa, on.poa), netOn, minOff: off.s / 60, netOff, diff: netOn != null && netOff != null ? netOn - netOff : null};
+  }).filter(r => r.min > 0).sort((a, b) => b.min - a.min);
+  const link = r => { const id = IDS.get(fold(r.name)); return id ? `<a href="pe.html#/player/${encodeURIComponent(id)}">${esc(r.name)}</a>` : esc(r.name); };
+  const cls = v => v == null ? "" : v >= 0 ? "pos" : "neg";
+  $('onoffTable').innerHTML = `<table><thead><tr><th class="l stick">Player</th><th title="Net on minus net off: how much better the team is with him out there">On − Off</th><th title="Minutes on the floor">MIN on</th><th title="Net rating with him on">Net on</th><th title="Net rating with him off">Net off</th><th title="Team +/- with him on the floor">+/- on</th><th title="Team points per 100 possessions with him on">ORtg on</th><th title="Opponent points per 100 possessions with him on">DRtg on</th><th title="Minutes with him on the bench">MIN off</th></tr></thead>
+    <tbody>${rows.map(r => `<tr class="${r.min < 30 ? "thin" : ""}"><td class="l stick">${link(r)}</td><td class="${cls(r.diff)}"><b>${r.diff == null ? "—" : sg(r.diff)}</b></td><td>${n0(r.min)}</td><td class="${cls(r.netOn)}">${r.netOn == null ? "—" : sg(r.netOn)}</td><td class="${cls(r.netOff)}">${r.netOff == null ? "—" : sg(r.netOff)}</td><td class="${cls(r.pm)}">${sgi(r.pm)}</td><td>${n1(r.ortg)}</td><td>${n1(r.drtg)}</td><td>${n0(r.minOff)}</td></tr>`).join("")}</tbody></table>
+    <p class="note" style="margin:8px 10px">Ratings are per 100 possessions (possessions estimated from shots, free throws, turnovers and offensive rebounds). Faded rows have under 30 minutes, too few to read much into.</p>`;
+}
 function seg(id, obj, draw){
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
     obj.mode = b.dataset.m; $(id).querySelectorAll('button').forEach(x => x.classList.toggle("on", x === b)); draw();
@@ -370,9 +447,9 @@ async function init(){
     <optgroup label="Team">${teamsByName.map(c => `<option value="team:${c}">${esc(TEAMS[c].n)}</option>`).join("")}</optgroup>`;
   ["t", "p"].forEach(x => { $(x + "When").innerHTML = whenOpts; $(x + "Opp").innerHTML = oppOpts; });
   const wire = (x, F, draw) => {
-    [["Games", "games"], ["Loc", "loc"], ["Opp", "opp"], ["Res", "res"], ["When", "when"], ["From", "from"], ["To", "to"], ["Rest", "rest"], ["Margin", "margin"], ["After", "after"], ["Role", "role"], ["Mins", "mins"], ["Pos", "pos"], ["Age", "age"]]
+    [["Qtr", "qtr"], ["Games", "games"], ["Loc", "loc"], ["Opp", "opp"], ["Res", "res"], ["When", "when"], ["From", "from"], ["To", "to"], ["Rest", "rest"], ["Margin", "margin"], ["After", "after"], ["Role", "role"], ["Mins", "mins"], ["Pos", "pos"], ["Age", "age"]]
       .forEach(([id, k]) => { const el = $(x + id); if(el) el.onchange = e => { F[k] = e.target.value; if(k === "when") $(x + "Dates").hidden = F.when !== "custom"; draw(); }; });
-    $(x + "Reset").onclick = () => { Object.keys(FDEF).forEach(k => { F[k] = FDEF[k]; }); [["Games", "games"], ["Loc", "loc"], ["Opp", "opp"], ["Res", "res"], ["When", "when"], ["From", "from"], ["To", "to"], ["Rest", "rest"], ["Margin", "margin"], ["After", "after"], ["Role", "role"], ["Mins", "mins"], ["Pos", "pos"], ["Age", "age"]].forEach(([id, k]) => { const el = $(x + id); if(el) el.value = FDEF[k]; }); $(x + "Dates").hidden = true; draw(); };
+    $(x + "Reset").onclick = () => { Object.keys(FDEF).forEach(k => { F[k] = FDEF[k]; }); [["Qtr", "qtr"], ["Games", "games"], ["Loc", "loc"], ["Opp", "opp"], ["Res", "res"], ["When", "when"], ["From", "from"], ["To", "to"], ["Rest", "rest"], ["Margin", "margin"], ["After", "after"], ["Role", "role"], ["Mins", "mins"], ["Pos", "pos"], ["Age", "age"]].forEach(([id, k]) => { const el = $(x + id); if(el) el.value = FDEF[k]; }); $(x + "Dates").hidden = true; draw(); };
   };
   wire("t", T, drawTeams); wire("p", P, drawPlayers);
   // keep each filter's label with its menu (so they wrap as pairs on phones)
@@ -382,8 +459,14 @@ async function init(){
   $('pQ').oninput = e => { P.q = e.target.value; drawPlayers(); };
   $('pTeam').onchange = e => { P.team = e.target.value; drawPlayers(); };
   $('pQual').onchange = e => { P.qual = e.target.checked; drawPlayers(); };
-  drawTeams(); drawLeaders(); drawTeamLeaders(); drawPlayers();
-  topScroll('teamTable'); topScroll('playerTable'); pinHead('teamTable'); pinHead('playerTable');
+  $('oTeam').innerHTML = teamsByName.map(c => `<option value="${c}">${esc(TEAMS[c].n)}</option>`).join(""); O.team = teamsByName[0];
+  $('oTeam').onchange = e => { O.team = e.target.value; O.with = O.without = ""; drawOnOff(); };
+  $('oWith').onchange = e => { O.with = e.target.value; drawOnOff(); };
+  $('oWithout').onchange = e => { O.without = e.target.value; drawOnOff(); };
+  $('oGames').onchange = e => { O.games = e.target.value; drawOnOff(); };
+  $('oLoc').onchange = e => { O.loc = e.target.value; drawOnOff(); };
+  drawTeams(); drawLeaders(); drawTeamLeaders(); drawPlayers(); drawOnOff();
+  topScroll('teamTable'); topScroll('playerTable'); pinHead('teamTable'); pinHead('playerTable'); pinHead('onoffTable');
 }
 /* the table header stays pinned under the menu while you scroll the page past the table (a fixed copy of the
    real header, sized to match its columns and kept in step when the table scrolls sideways) */

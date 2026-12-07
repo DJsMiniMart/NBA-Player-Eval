@@ -42,6 +42,10 @@
   .dates input{font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);}
   .fi{display:inline-flex;align-items:center;gap:6px;}
   @media (max-width:640px){ .ctl:has(.fi){display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;} .fi{flex-direction:column;align-items:stretch;gap:3px;} .fi select{width:100%;min-width:0;} .ctl:has(.fi) .seg, .ctl:has(.fi) .dates, .ctl:has(.fi) button{grid-column:1/-1;} .ctl:has(.fi) > button{justify-self:start;} }
+  .oo-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 12px;}
+  @media (max-width:640px){ .oo-sum{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;} .oo-sum div{padding:6px 5px;} .oo-sum b{font-size:16px;} .oo-sum span{font-size:9px;letter-spacing:0;} }
+  .oo-sum div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;} .oo-sum b{display:block;font:700 20px "Barlow Condensed",sans-serif;} .oo-sum span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;}
+  tr.thin td{opacity:.55;}
   .ctl label{font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-right:-2px;}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;}
   .seg button{border:0;border-radius:0;white-space:nowrap;}
@@ -99,6 +103,7 @@
       <label for="tGames">Games</label><select id="tGames"><option value="all">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option><option value="20">Last 20</option></select>
       <label for="tLoc">Where</label><select id="tLoc"><option value="all">Home &amp; away</option><option value="home">Home</option><option value="away">Away</option></select>
       <label for="tOpp">Against</label><select id="tOpp"><option value="all">Everyone</option><option value="good">.500 or better teams</option><option value="bad">Below .500 teams</option><option value="East">East teams</option><option value="West">West teams</option></select>
+      <label for="tQtr">Quarter</label><select id="tQtr"><option value="all">Whole game</option><option value="1">1st quarter</option><option value="2">2nd quarter</option><option value="3">3rd quarter</option><option value="4">4th quarter</option><option value="ot">Overtime</option><option value="h1">1st half</option><option value="h2">2nd half (and OT)</option><option value="4ot">4th quarter + OT</option></select>
       <label for="tRes">Result</label><select id="tRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
       <label for="tConf">Teams</label><select id="tConf"><option value="all">All 30</option><option value="East">East</option><option value="West">West</option></select>
       <span class="seg" id="tMode"><button data-m="pg" class="on">Per game</button><button data-m="tot">Totals</button><button data-m="p100" title="Per 100 possessions">Per 100 poss</button></span>
@@ -138,6 +143,7 @@
       <label for="pGames">Games</label><select id="pGames"><option value="all">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option><option value="20">Last 20</option></select>
       <label for="pLoc">Where</label><select id="pLoc"><option value="all">Home &amp; away</option><option value="home">Home</option><option value="away">Away</option></select>
       <label for="pOpp">Against</label><select id="pOpp"><option value="all">Everyone</option><option value="good">.500 or better teams</option><option value="bad">Below .500 teams</option><option value="East">East teams</option><option value="West">West teams</option></select>
+      <label for="pQtr">Quarter</label><select id="pQtr"><option value="all">Whole game</option><option value="1">1st quarter</option><option value="2">2nd quarter</option><option value="3">3rd quarter</option><option value="4">4th quarter</option><option value="ot">Overtime</option><option value="h1">1st half</option><option value="h2">2nd half (and OT)</option><option value="4ot">4th quarter + OT</option></select>
       <label for="pRes">Result</label><select id="pRes"><option value="all">Wins &amp; losses</option><option value="w">Wins</option><option value="l">Losses</option></select>
       <label for="pRole">Role</label><select id="pRole"><option value="all">Starter or bench</option><option value="start">Started</option><option value="bench">Off the bench</option></select>
       <button type="button" id="pReset" hidden>Clear filters</button>
@@ -155,6 +161,19 @@
     </div></details>
     <p class="note" id="pFilterNote" hidden></p>
     <div class="card"><div class="tw" id="playerTable"></div></div>
+  </section>
+  <section id="onoff">
+    <h2>On/Off</h2>
+    <p class="note">How a team does with each player on the floor and on the bench, from every five-man stretch of every game. Pick teammates under <b>With</b> or <b>Without</b> to see only the minutes when they were (or weren't) playing, for example "Knicks without Brunson".</p>
+    <div class="ctl">
+      <label for="oTeam">Team</label><select id="oTeam"></select>
+      <label for="oWith">With</label><select id="oWith"><option value="">Anyone</option></select>
+      <label for="oWithout">Without</label><select id="oWithout"><option value="">Anyone</option></select>
+      <label for="oGames">Games</label><select id="oGames"><option value="all">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option><option value="20">Last 20</option></select>
+      <label for="oLoc">Where</label><select id="oLoc"><option value="all">Home &amp; away</option><option value="home">Home</option><option value="away">Away</option></select>
+    </div>
+    <div id="onoffSum"></div>
+    <div class="card"><div class="tw" id="onoffTable"><div class="empty">Loading…</div></div></div>
   </section>
   <footer>Game data from ESPN's public feeds, collected by the daily update. Ranks and leaders use this season's games so far. <span id="asof"></span></footer>
 </div>
