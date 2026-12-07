@@ -1,0 +1,43 @@
+name: ESPN sample game
+
+# Saves one game's raw ESPN box score and play-by-play as a downloadable artifact, for testing the
+# play-by-play code (espn_games.py) away from GitHub. Run it from the Actions tab with a game id.
+on:
+  workflow_dispatch:
+    inputs:
+      gid:
+        description: "ESPN game id"
+        required: true
+        default: "401909088"
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download one game
+        run: |
+          mkdir -p sample
+          python - <<'PY'
+          import json, sys
+          sys.path.insert(0, ".")
+          import espn_games as E
+          gid = "${{ github.event.inputs.gid }}"
+          summary = E.get_json(f"{E.SITE}/summary?event={gid}")
+          plays = E.plays_for(gid)
+          json.dump(summary, open("sample/summary.json", "w"))
+          json.dump(plays, open("sample/plays.json", "w"))
+          print("plays:", len(plays or []))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: espn-sample
+          path: sample/
+          retention-days: 3
