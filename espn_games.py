@@ -8,6 +8,7 @@ reads ESPN instead and writes the same file the rest of the site uses, data/pbp/
   - ball-pressure counts per team per game ("dp": steals, forced turnovers, press violations, fouls)
   - each team's box score per game ("tgames"), for the team pages' stats, filters and ranks
   - every five-man lineup each team used: seconds, points for/against, possessions ("stints")
+  - every player's box score by quarter ("qbox"), for the Stat Lab's quarter filter
 
 It also saves the season schedule to data/schedule.json.
 
@@ -440,6 +441,45 @@ def upgrade_dp(acc, games, out_of_time, label):
         print(f"ESPN ball pressure {label}: added {n} of {len(todo)} older games")
 
 
+def qb_only(acc, label, g, summary, plays):
+    """Quarter-by-quarter box scores for a game saved before they were tracked (re-reads its plays)."""
+    box = box_score(summary)
+    by_tri = {v["tri"]: (tid, v) for tid, v in box.items()}
+    if g["home"] not in by_tri or g["away"] not in by_tri or not plays:
+        return False
+    tri_of_team = {tid: v["tri"] for tid, v in box.items()}
+    tri_of = {pl["id"]: v["tri"] for v in box.values() for pl in v["players"]}
+    names = {pl["id"]: pl["name"] for v in box.values() for pl in v["players"]}
+    other = {g["home"]: g["away"], g["away"]: g["home"]}
+    scratch = new_acc(label)   # everything else this works out is already saved; keep only the quarters
+    shots_and_lineups(scratch, g, by_tri, tri_of_team, tri_of, names, plays, other)
+    acc.setdefault("qbox", {})[g["id"]] = scratch["qbox"][g["id"]]
+    return True
+
+
+def upgrade_qb(acc, games, out_of_time, label):
+    """Quarter box scores for this season's games saved before they were tracked."""
+    have = set(acc.setdefault("qbox", {})) | {k for k, v in acc.setdefault("qbFail", {}).items() if v >= 3}
+    todo = [g for g in games if g["id"] in set(acc["done"]) and g["id"] not in have]
+    n = 0
+    for g in todo:
+        if out_of_time():
+            break
+        summary = get_json(f"{SITE}/summary?event={g['id']}")
+        plays = plays_for(g["id"]) if summary else None
+        try:
+            ok = bool(summary and plays and qb_only(acc, label, g, summary, plays))
+        except Exception as e:  # noqa: BLE001
+            print(f"ESPN quarters: skipped {g['id']} ({e})")
+            ok = False
+        if ok:
+            n += 1
+        else:
+            acc["qbFail"][g["id"]] = acc["qbFail"].get(g["id"], 0) + 1
+    if todo:
+        print(f"ESPN quarters {label}: added {n} of {len(todo)} older games")
+
+
 def reset_hz_if_old(acc):
     """Zones saved under older rules are thrown out so they get rebuilt."""
     if acc.get("hzV") == HZ_VERSION:
@@ -570,11 +610,16 @@ def shots_and_lineups(acc, g, by_tri, tri_of_team, tri_of, names, plays, other):
     # crunch time = the last 5 minutes of the 4th quarter or overtime with the score within 5 (the NBA's "clutch")
     # per player: [seconds, pts, ast, reb, stl, blk, tov, fgm, fga, 3pm, 3pa, ftm, fta, +/-]
     CL = {}
+    # box score by quarter, per player: {period: [seconds, pts, ast, dreb, oreb, stl, blk, tov, fgm, fga, 3pm, 3pa, ftm, fta, +/-]}
+    QB = {}
     moments = []
     home_t = g["home"]
 
     def cl(pid):
         return CL.setdefault(pid, [0.0] + [0] * 13)
+
+    def qb(pid, period):
+        return QB.setdefault(pid, {}).setdefault(period, [0.0] + [0] * 14)
 
     def close(period, score):
         return period >= 4 and abs(score[0] - score[1]) <= 5
@@ -638,6 +683,8 @@ def shots_and_lineups(acc, g, by_tri, tri_of_team, tri_of, names, plays, other):
                     r = row(t)
                     if r:
                         r[0] += last_clock - clock
+                    for pid in floor[t]:
+                        qb(pid, period)[0] += last_clock - clock
                 if close(period, last_score):
                     secs = max(0.0, min(last_clock, 300.0) - clock)
                     if secs:
@@ -680,6 +727,12 @@ def shots_and_lineups(acc, g, by_tri, tri_of_team, tri_of, names, plays, other):
             if (hs, as_) != last_score and hs >= last_score[0] and as_ >= last_score[1]:
                 for t, pts in ((g["home"], hs - last_score[0]), (g["away"], as_ - last_score[1])):
                     if pts > 0:
+                        for pid in floor[t]:
+                            qb(pid, period)[14] += pts
+                        for pid in floor[other[t]]:
+                            qb(pid, period)[14] -= pts
+                        if ppl and tri_of.get(ppl[0][0]) == t:
+                            qb(ppl[0][0], period)[1] += pts
                         r, ro = row(t), row(other[t])
                         if r:
                             r[1] += pts
@@ -735,6 +788,29 @@ def shots_and_lineups(acc, g, by_tri, tri_of_team, tri_of, names, plays, other):
                     cl(who)[6] += 1
                     if len(ppl) > 1 and "steal" in text.lower():
                         cl(next((pid for pid, ty in ppl[1:] if "steal" in ty), ppl[1][0]))[4] += 1
+            # box score by quarter
+            if ppl:
+                who = ppl[0][0]
+                if shooting:
+                    a3 = (to_int(p.get("pointsAttempted")) or (3 if "three point" in text.lower() else 2)) == 3
+                    made = bool(p.get("scoringPlay"))
+                    q = qb(who, period); q[9] += 1; q[8] += made
+                    if a3:
+                        q[11] += 1; q[10] += made
+                    helper = next((pid for pid, ty in ppl[1:] if "assist" in ty), None) or (ppl[1][0] if made and len(ppl) > 1 and "assist" in text.lower() else None)
+                    blocker = next((pid for pid, ty in ppl[1:] if "block" in ty), None) or (ppl[1][0] if not made and len(ppl) > 1 and "block" in text.lower() else None)
+                    if helper and helper != who:
+                        qb(helper, period)[2] += 1
+                    if blocker:
+                        qb(blocker, period)[6] += 1
+                elif "free throw" in kind:
+                    q = qb(who, period); q[13] += 1; q[12] += bool(p.get("scoringPlay"))
+                elif "rebound" in kind:
+                    qb(who, period)[4 if "offensive" in kind else 3] += 1
+                elif "turnover" in kind:
+                    qb(who, period)[7] += 1
+                    if len(ppl) > 1 and "steal" in text.lower():
+                        qb(next((pid for pid, ty in ppl[1:] if "steal" in ty), ppl[1][0]), period)[5] += 1
             # shots, assists, blocks
             if shooting and ppl:
                 pts = to_int(p.get("pointsAttempted")) or (3 if "three point" in text.lower() else 2)
@@ -776,6 +852,8 @@ def shots_and_lineups(acc, g, by_tri, tri_of_team, tri_of, names, plays, other):
                 r = row(t)
                 if r:
                     r[0] += last_clock
+                for pid in floor[t]:
+                    qb(pid, period)[0] += last_clock
             if close(period, last_score):
                 secs = min(last_clock, 300.0)
                 for t in tris:
@@ -784,6 +862,8 @@ def shots_and_lineups(acc, g, by_tri, tri_of_team, tri_of, names, plays, other):
     acc["stints"][g["id"]] = {t: [[k, round(v[0]), v[1], v[2], round(v[3], 2), round(v[4], 2)] for k, v in stints[t].items() if v[0] > 0]
                               for t in tris}
     acc.setdefault("clutch", {})[g["id"]] = {pid: [round(v[0])] + v[1:] for pid, v in CL.items() if v[0] or any(v[1:])}
+    acc.setdefault("qbox", {})[g["id"]] = {pid: {str(per): [round(v[0])] + v[1:] for per, v in sorted(by.items()) if v[0] or any(v[1:])}
+                                           for pid, by in QB.items() if tri_of.get(pid)}
     for m in moments:
         acc.setdefault("moments", {}).setdefault(m[0], []).append([g["id"]] + m[1:])
     return second
@@ -845,6 +925,7 @@ def update(now, current_year):
             save(path, acc)
     upgrade_hz(acc, [g for g in games if g["state"] == 3], lambda: time.time() - started > TIME_BUDGET_SEC, label)
     upgrade_dp(acc, [g for g in games if g["state"] == 3 and g["reg"]], lambda: time.time() - started > TIME_BUDGET_SEC, label)
+    upgrade_qb(acc, [g for g in games if g["state"] == 3 and g["reg"]], lambda: time.time() - started > TIME_BUDGET_SEC, label)
     save(path, acc)
     print(f"ESPN: added {added} games ({len(acc['done'])} so far this season) in {int(time.time() - started)}s")
     if not os.environ.get("NO_BACKFILL"):   # the workflow runs the backfill as its own step, after saving today's games
@@ -914,6 +995,7 @@ def backfill(now, current_year, started):
                 break
         hz_ok = upgrade_hz(acc, games, out_of_time, label)
         acc["stints"] = {}   # lineups are only used for this season's team pages; leaving them out keeps the file small
+        acc.pop("qbox", None)    # quarter splits are only for this season's Stat Lab
         left = [g for g in games if g["id"] not in set(acc["done"]) and tries.get(g["id"], 0) < 3]
         finished = not out_of_time() and not left and len(games) > 0
         if finished:

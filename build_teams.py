@@ -100,6 +100,7 @@ def build(now=None, current_year=None):
     write_box_scores(acc, tgames)
     write_player_totals(acc, tgames, season, now)
     write_player_logs(acc, tgames, season, now)
+    write_quarter_logs(acc, tgames, season, now)
     print(f"Team pages: {len(games)} games, {sum(len(v) for v in stints.values())} games with lineups")
 
 
@@ -273,6 +274,28 @@ def write_player_logs(acc, tgames, season, now):
         "cols": ["game", "home", "start", "min", "pts", "ast", "dreb", "oreb", "stl", "blk", "tov",
                  "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "pm"],
         "games": games, "players": out})
+
+
+def write_quarter_logs(acc, tgames, season, now):
+    """data/teams/qlogs.json: every player's box score by quarter this season, for the Stat Lab's quarter filter.
+    Games are numbered the same way as plogs.json.
+    players: {id: [[game #, period (5+ = overtime), seconds, pts, ast, dreb, oreb, stl, blk, tov,
+                    fgm, fga, 3pm, 3pa, ftm, fta, +/-], ...]}"""
+    order = sorted(tgames, key=lambda g: (tgames[g][0], g))
+    gix = {g: i for i, g in enumerate(order)}
+    out = {}
+    for gid, by in (acc.get("qbox") or {}).items():
+        if gid not in gix:
+            continue
+        for pid, periods in by.items():
+            for per, v in periods.items():
+                out.setdefault(pid, []).append([gix[gid], int(per)] + v)
+    for rows in out.values():
+        rows.sort()
+    save(os.path.join(TEAMS_DIR, "qlogs.json"), {
+        "season": season, "at": now.isoformat(timespec="seconds"), "games": len(acc.get("qbox") or {}),
+        "cols": ["game", "period", "sec", "pts", "ast", "dreb", "oreb", "stl", "blk", "tov", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "pm"],
+        "players": out})
 
 
 def moments_by_player(acc, tgames):
