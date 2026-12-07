@@ -60,6 +60,7 @@ jobs:
         run: |
           time python college.py
           cp data/college.json data/college_season.json /tmp/college/
+          git checkout -- data/ && git clean -fdq data/
       - name: Save to the espn-samples branch
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
