@@ -49,6 +49,7 @@ const PAGES = [
   {label:"Franchise Files", sub:"Every team: stats, lineups, cap, picks, history",     href:"team.html",           match:p => /team\.html$/.test(p.path)},
   {label:"Trade Machine", sub:"Test a trade against the CBA",   href:"trade.html",          match:p => /trade\.html$/.test(p.path)},
   {label:"Draft Board",     sub:"2027 big board, mock drafts, lottery order", href:"draft.html", match:p => /draft\.html$/.test(p.path)},
+  {label:"The Test Tube",   sub:"College hoops: Top 25, big games, future picks", href:"college.html", match:p => /college\.html$/.test(p.path)},
   {label:"Playoff Picture", sub:"Bracket, play-in and the 2027 lottery", href:"playoffs.html", match:p => /playoffs\.html$/.test(p.path)},
   {label:"NBA History",     sub:"Champions, MVPs, Coach of the Year, All-NBA", href:"history.html", match:p => /history\.html$/.test(p.path)},
   {label:"My Picks",        sub:"Make your own picks, track your record vs Pulse and Vegas", href:"picks.html", match:p => /picks\.html$/.test(p.path)},

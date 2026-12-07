@@ -49,6 +49,11 @@ jobs:
           NO_BACKFILL: "1"
         run: python update_stats.py
 
+      - name: College hoops for The Test Tube
+        if: steps.gate.outputs.skip != '1'
+        continue-on-error: true
+        run: python college.py
+
       - name: Every season for Ask the Geek
         if: steps.gate.outputs.skip != '1'
         continue-on-error: true

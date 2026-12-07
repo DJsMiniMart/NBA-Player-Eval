@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Test Tube · Full Court Geek Press</title>
+<meta name="description" content="A quick look at men's college basketball: the Top 25, the week's biggest games, last night's results and upsets, and how the top NBA draft prospects are playing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f4f8; --panel:#ffffff; --ink:#0f172a; --dim:#5b6475; --line:#dde2ea; --row:#f6f8fb;
+    --accent:#C8102E; --court:#1D428A; --lab:#0f5132; --lab2:#18794e; --fizz:#f08c00;
+    --good:#2f9e44; --bad:#d6336c;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1220; --panel:#121b2e; --ink:#e8edf6; --dim:#93a0b8; --line:#22304a; --row:#16213a;
+      --accent:#ff4d63; --court:#7aa2ff; --good:#51cf66; --bad:#ff6b9a; --fizz:#ffa94d; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px;}
+  a{color:inherit;text-decoration:none;} a:hover{color:var(--court);text-decoration:underline;}
+  button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;}
+  button.on{background:var(--lab);border-color:var(--lab);color:#fff;}
+  .band{background:linear-gradient(160deg,#0a3d27 0%,var(--lab) 55%,var(--lab2) 100%);color:#fff;border-bottom:5px solid var(--fizz);position:relative;overflow:hidden;}
+  .band::after{content:"";position:absolute;right:-40px;top:-30px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12) 0 8px,transparent 9px) 0 0/34px 34px;opacity:.5;}
+  .band-in{padding-top:24px;padding-bottom:22px;position:relative;z-index:1;}
+  .eyebrow{font:700 12px Inter,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#ffd8a8;margin-bottom:8px;}
+  h1{font:700 46px/1 "Barlow Condensed",sans-serif;letter-spacing:.5px;margin:0;text-transform:uppercase;}
+  h1 span{background:var(--fizz);color:#1a1200;padding:0 8px;border-radius:4px;margin-left:4px;}
+  .meta{color:rgba(255,255,255,.82);font-size:13px;margin-top:8px;max-width:640px;}
+  .pulse{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .pulse div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 12px;font-size:12.5px;}
+  .pulse b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;}
+  section{padding-top:26px;}
+  h2{font:700 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 4px;letter-spacing:.4px;}
+  .note{color:var(--dim);font-size:12.5px;margin:0 0 12px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;} .seg button{border:0;border-radius:0;}
+  .logo{width:26px;height:26px;object-fit:contain;flex:none;}
+  .rk{display:inline-block;min-width:22px;font:700 12px Inter,sans-serif;color:var(--dim);}
+  /* Top 25 */
+  .poll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;padding:6px 12px;}
+  .pr{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);}
+  .pr .n{font:700 20px/1 "Barlow Condensed",sans-serif;text-align:right;}
+  .pr .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .pr .t small{color:var(--dim);font-size:11.5px;}
+  .pr .rec{font-variant-numeric:tabular-nums;font-weight:600;}
+  .mv{font-size:11.5px;font-weight:700;text-align:right;} .mv.up{color:var(--good);} .mv.dn{color:var(--bad);} .mv.nw{color:var(--fizz);}
+  .others{padding:8px 12px 12px;color:var(--dim);font-size:12.5px;}
+  /* games */
+  .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;}
+  .g{padding:11px 13px;}
+  .g .when{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;}
+  .g .side{display:flex;align-items:center;gap:8px;padding:3px 0;}
+  .g .side .nm{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .g .side .nm small{color:var(--dim);font-weight:500;margin-left:4px;}
+  .g .side .sc{font:700 20px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;} .g .side.lose{opacity:.55;}
+  .g .foot{color:var(--dim);font-size:11.5px;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;}
+  .tag{display:inline-block;font:700 10px Inter,sans-serif;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:999px;}
+  .tag.up{background:var(--fizz);color:#1a1200;} .tag.big{background:var(--lab);color:#fff;} .tag.pro{background:rgba(29,66,138,.12);color:var(--court);}
+  .more{margin-top:10px;}
+  /* prospects */
+  .pros{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;}
+  .p{padding:12px 13px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;}
+  .p .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 15%;background:var(--row);border:2px solid var(--line);}
+  .p .hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;} .p .hd b{font-size:15px;}
+  .p .dr{font:700 11px Inter,sans-serif;color:#fff;background:var(--accent);border-radius:5px;padding:1px 6px;}
+  .p .sch{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;margin:2px 0 6px;} .p .sch img{width:18px;height:18px;object-fit:contain;}
+  .ln{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;}
+  .ln div{background:var(--row);border-radius:7px;padding:4px 2px;} .ln span{display:block;font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;} .ln b{font:700 16px "Barlow Condensed",sans-serif;}
+  .last{font-size:12px;color:var(--dim);margin-top:6px;} .last b{color:var(--ink);}
+  .form{font-weight:700;} .form.up{color:var(--good);} .form.dn{color:var(--bad);}
+  .empty{padding:18px;color:var(--dim);}
+  footer{color:var(--dim);font-size:12px;padding:26px 0 40px;}
+  @media (max-width:720px){ .poll{grid-template-columns:1fr;} h1{font-size:38px;} .pr{grid-template-columns:26px 26px minmax(0,1fr) auto 38px;} }
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap band-in">
+  <div class="eyebrow">College hoops at a glance</div>
+  <h1>The Test <span>Tube</span></h1>
+  <div class="meta">Where the next wave of NBA players is cooking: the polls, the week's biggest games, the upsets and how the top draft prospects are playing. <span id="upd"></span></div>
+  <div class="pulse" id="pulse"></div>
+</div></div>
+
+<main class="wrap">
+  <section id="top25">
+    <h2>Top 25</h2>
+    <div class="row"><span class="seg" id="pollSeg"></span><span class="note" id="pollNote" style="margin:0"></span></div>
+    <div class="card" id="poll"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section id="week">
+    <h2>Big games this week</h2>
+    <p class="note">Games with a ranked team or a top draft prospect, biggest first (two ranked teams beats one). Times are in your time zone.</p>
+    <div class="games" id="upcoming"></div>
+    <div class="more" id="upMore"></div>
+  </section>
+
+  <section id="results">
+    <h2>Last 3 days</h2>
+    <p class="note">Every game with a ranked team. <span class="tag up">Upset</span> means a ranked team lost to an unranked team or one ranked 8+ spots lower.</p>
+    <div class="games" id="res"></div>
+    <div class="more" id="resMore"></div>
+  </section>
+
+  <section id="prospects">
+    <h2>Future picks</h2>
+    <p class="note">The top college players on our <a href="draft.html" style="color:var(--court)">2027 Draft Board</a>: season averages, their last game, and whether they're heating up (last 5 games vs their season).</p>
+    <div class="pros" id="pros"></div>
+  </section>
+
+  <footer>Scores, polls and stats from ESPN, updated with the site's daily update. Draft ranks from our Draft Board.</footer>
+</main>
+
+<script src="nav.js"></script>
+<script src="jumps.js"></script>
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f1 = v => v == null ? "—" : (+v).toFixed(1);
+let D = null, POLL = 0, ALLUP = false, ALLRES = false;
+const T = id => (D.teams[id] || {name: "?", logo: ""});
+const logo = (id, cls) => { const t = T(id); return t.logo ? `<img class="${cls || "logo"}" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ""; };
+const rankOf = id => { const r = D.polls[0] && D.polls[0].ranks.find(x => x.team === id); return r ? r.rank : null; };
+const when = iso => { const d = new Date(iso), today = new Date(); const sameDay = (a, b) => a.toDateString() === b.toDateString(); const tm = new Date(today); tm.setDate(tm.getDate() + 1);
+  const day = sameDay(d, today) ? "Today" : sameDay(d, tm) ? "Tomorrow" : d.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"});
+  return `${day} · ${d.toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})}`; };
+
+function drawPoll(){
+  const P = D.polls[POLL]; if(!P){ $("poll").innerHTML = `<div class="empty">The polls aren't out yet.</div>`; return; }
+  $("pollSeg").innerHTML = D.polls.map((p, i) => `<button data-poll="${i}" class="${i === POLL ? "on" : ""}">${esc(p.name)}</button>`).join("");
+  $("pollNote").textContent = P.date ? `Released ${new Date(P.date + "T12:00:00").toLocaleDateString("en-US", {month: "long", day: "numeric"})}` : "";
+  const mv = r => { if(!r.prev || r.prev > 25) return `<span class="mv nw">NEW</span>`; const d = r.prev - r.rank; return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv dn">▼${-d}</span>` : `<span class="mv">–</span>`; };
+  const half = Math.ceil(P.ranks.length / 2), col = list => list.map(r => `<div class="pr"><span class="n">${r.rank}</span>${logo(r.team)}<span class="t"><b>${esc(T(r.team).name)}</b><small>${r.pts.toLocaleString()} pts${r.fpv ? ` · ${r.fpv} first-place` : ""}</small></span><span class="rec">${esc(r.rec)}</span>${mv(r)}</div>`).join("");
+  $("poll").innerHTML = `<div class="poll"><div>${col(P.ranks.slice(0, half))}</div><div>${col(P.ranks.slice(half))}</div></div>
+    ${P.others.length ? `<div class="others"><b>Also receiving votes:</b> ${P.others.map(o => `${esc(T(o.team).name)} ${o.pts}`).join(", ")}</div>` : ""}`;
+  $("pollSeg").querySelectorAll("[data-poll]").forEach(b => b.onclick = () => { POLL = +b.dataset.poll; drawPoll(); });
+}
+function side(s, done){
+  const lose = done && !s.win;
+  return `<div class="side${lose ? " lose" : ""}">${logo(s.team)}<span class="nm">${s.rank ? `<span class="rk">${s.rank}</span>` : ""}${esc(T(s.team).name)}<small>${esc(s.rec)}</small></span>${s.score != null ? `<span class="sc">${s.score}</span>` : ""}</div>`;
+}
+const pros = () => new Set(D.prospects.map(p => p.team));
+function gameCard(g){
+  const done = g.state === "post", live = g.state === "in", P = pros();
+  const tags = [g.upset ? `<span class="tag up">Upset</span>` : "", !done && g.home.rank && g.away.rank ? `<span class="tag big">Top 25 clash</span>` : "",
+    [g.home.team, g.away.team].some(t => P.has(t)) ? `<span class="tag pro">Prospect</span>` : ""].join(" ");
+  return `<div class="card g"><div class="when"><span>${done ? esc(new Date(g.date).toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"})) + " · Final" + (/OT/.test(g.status) ? " (" + esc(g.status.replace(/^Final\/?/, "")) + ")" : "") : live ? `<b style="color:var(--accent)">Live · ${esc(g.status)}</b>` : when(g.date)}</span><span>${tags}</span></div>
+    ${side(g.away, done)}${side(g.home, done)}
+    <div class="foot">${g.tv ? `<span>📺 ${esc(g.tv)}</span>` : ""}${!done && g.odds ? `<span>${esc(g.odds)}</span>` : ""}${g.note ? `<span>${esc(g.note)}</span>` : g.neutral && g.venue ? `<span>${esc(g.venue)}</span>` : ""}</div></div>`;
+}
+function drawGames(){
+  const up = D.upcoming, res = D.results.slice().sort((a, b) => (b.upset - a.upset) || (b.date < a.date ? -1 : 1));
+  $("upcoming").innerHTML = up.length ? up.slice(0, ALLUP ? 40 : 9).map(gameCard).join("") : `<div class="card empty">No ranked teams play in the next week.</div>`;
+  $("upMore").innerHTML = up.length > 9 ? `<button id="upBtn">${ALLUP ? "Show fewer" : `Show all ${up.length}`}</button>` : "";
+  $("res").innerHTML = res.length ? res.slice(0, ALLRES ? 40 : 9).map(gameCard).join("") : `<div class="card empty">No ranked teams played in the last 3 days.</div>`;
+  $("resMore").innerHTML = res.length > 9 ? `<button id="resBtn">${ALLRES ? "Show fewer" : `Show all ${res.length}`}</button>` : "";
+  if($("upBtn")) $("upBtn").onclick = () => { ALLUP = !ALLUP; drawGames(); };
+  if($("resBtn")) $("resBtn").onclick = () => { ALLRES = !ALLRES; drawGames(); };
+}
+function drawPros(){
+  const P = D.prospects;
+  $("pros").innerHTML = P.length ? P.map(p => {
+    const s = p.season || {}, l = p.last, rk = rankOf(p.team);
+    const form = p.l5pts != null && s.pts != null ? (p.l5pts - s.pts >= 2 ? `<span class="form up">▲ heating up: ${f1(p.l5pts)} pts in his last 5</span>` : s.pts - p.l5pts >= 2 ? `<span class="form dn">▼ cooling off: ${f1(p.l5pts)} pts in his last 5</span>` : "") : "";
+    return `<div class="card p"><img class="ph" src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div>
+      <div class="hd"><span class="dr" title="Our Draft Board rank">#${p.rank}</span><b>${esc(p.name)}</b></div>
+      <div class="sch">${logo(p.team, "")}${rk ? `<span class="rk">${rk}</span>` : ""}${esc(T(p.team).name)} · ${esc([p.pos, p.ht, p.age].filter(Boolean).join(" · "))}</div>
+      ${p.season ? `<div class="ln"><div><span>PTS</span><b>${f1(s.pts)}</b></div><div><span>REB</span><b>${f1(s.reb)}</b></div><div><span>AST</span><b>${f1(s.ast)}</b></div><div><span>FG%</span><b>${f1(s.fgp)}</b></div><div><span>3P%</span><b>${f1(s.tpp)}</b></div></div>` : `<div class="last">No stats yet this season.</div>`}
+      ${l ? `<div class="last">Last game: <b>${esc(l.res)} ${esc(l.score)}</b> ${esc(l.at)} ${esc(l.opp)} · <b>${l.pts ?? 0} pts, ${l.reb ?? 0} reb, ${l.ast ?? 0} ast</b> (${esc(l.fg)} FG, ${l.min ?? 0} min)</div>` : ""}
+      ${form ? `<div class="last">${form}</div>` : ""}</div></div>`;
+  }).join("") : `<div class="card empty">Prospect stats aren't in yet.</div>`;
+}
+async function init(){
+  try{ D = await fetch("data/college.json?t=" + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null); }catch(_){ D = null; }
+  if(!D){ $("poll").innerHTML = `<div class="empty">College data isn't ready yet. It fills in with the next daily update.</div>`; return; }
+  $("upd").textContent = `Updated ${new Date(D.updatedAt).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}.`;
+  const ups = D.results.filter(g => g.upset).length, clash = D.upcoming.filter(g => g.home.rank && g.away.rank).length, top = D.polls[0] && D.polls[0].ranks[0];
+  $("pulse").innerHTML = [top ? `<div><b>${esc(T(top.team).name)}</b>No. 1 in the AP poll${top.fpv ? ` (${top.fpv} first-place votes)` : ""}</div>` : "",
+    `<div><b>${clash}</b>Top 25 vs Top 25 games this week</div>`, `<div><b>${ups}</b>upset${ups === 1 ? "" : "s"} in the last 3 days</div>`,
+    `<div><b>${D.prospects.length}</b>draft prospects tracked</div>`].join("");
+  drawPoll(); drawGames(); drawPros();
+}
+init();
+})();
+</script>
+</body>
+</html>

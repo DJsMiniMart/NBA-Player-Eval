@@ -1,0 +1,29 @@
+name: Test Tube (college)
+
+# Rebuilds data/college.json (polls, big games, results, prospects) on its own. The daily update does this too;
+# this also runs on college game nights so scores stay fresh.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "17 3,5 * 11,12,1,2,3,4 *"    # about 9-11pm Central, November to April
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: College hoops
+        run: python college.py
+      - name: Save
+        run: .github/scripts/save.sh "Test Tube: college update"
