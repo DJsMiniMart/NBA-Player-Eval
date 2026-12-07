@@ -26,4 +26,4 @@ jobs:
       - name: College hoops
         run: python college.py
       - name: Save
-        run: .github/scripts/save.sh "Test Tube: college update"
+        run: .github/scripts/save.sh "Test Tube college update"
