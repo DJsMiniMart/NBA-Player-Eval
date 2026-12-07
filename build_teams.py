@@ -278,7 +278,7 @@ def write_player_logs(acc, tgames, season, now):
 
 def write_quarter_logs(acc, tgames, season, now):
     """data/teams/qlogs.json: every player's box score by quarter this season, for the Stat Lab's quarter filter.
-    Games are numbered the same way as plogs.json.
+    Games are numbered the same way as plogs.json ("gids" lists their ESPN ids in that order).
     players: {id: [[game #, period (5+ = overtime), seconds, pts, ast, dreb, oreb, stl, blk, tov,
                     fgm, fga, 3pm, 3pa, ftm, fta, +/-], ...]}"""
     order = sorted(tgames, key=lambda g: (tgames[g][0], g))
@@ -293,7 +293,7 @@ def write_quarter_logs(acc, tgames, season, now):
     for rows in out.values():
         rows.sort()
     save(os.path.join(TEAMS_DIR, "qlogs.json"), {
-        "season": season, "at": now.isoformat(timespec="seconds"), "games": len(acc.get("qbox") or {}),
+        "season": season, "at": now.isoformat(timespec="seconds"), "games": len(acc.get("qbox") or {}), "gids": order,
         "cols": ["game", "period", "sec", "pts", "ast", "dreb", "oreb", "stl", "blk", "tov", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "pm"],
         "players": out})
 
