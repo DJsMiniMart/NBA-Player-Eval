@@ -48,25 +48,14 @@ jobs:
               ("groups", f"{B}/groups"),
           ]:
               save(name, url)
-          C = "https://sports.core.api.espn.com/v2/sports/basketball/leagues"
-          for name, url in [
-              ("recruits_core", f"{C}/mens-college-basketball/seasons/2027/recruits?limit=5"),
-              ("transfers_core", f"{C}/mens-college-basketball/seasons/2026/transfers?limit=5"),
-              ("draft_core", f"{C}/nba/seasons/2026/draft"),
-              ("draft_rounds", f"{C}/nba/seasons/2026/draft/rounds"),
-              ("draft_site", "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/draft?season=2026"),
-              ("draft_web", "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/draft?season=2026"),
-          ]:
+          C = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball"
+          idx = save("recruits_index", f"{C}/seasons/2027/recruits?limit=1000") or {}
+          for k, it in enumerate((idx.get("items") or [])[:3]):
+              save(f"recruit_{k}", it["$ref"])
+          for name, url in [("transfers_a", f"{C}/transfers?limit=5"), ("transfers_b", f"{C}/seasons/2027/transfers?limit=5"),
+                            ("transfers_c", f"{C}/seasons/2026/transfer-portal?limit=5"), ("recruits_2026", f"{C}/seasons/2026/recruits?limit=3"),
+                            ("ath_core", f"{C}/athletes/5142731")]:
               save(name, url)
-          for name, url in [("espn100_2027", "https://www.espn.com/college-sports/basketball/recruiting/playerrankings/_/class/2027"),
-                            ("schoolrank_2027", "https://www.espn.com/college-sports/basketball/recruiting/schoolrankings/_/class/2027"),
-                            ("espn100_2026", "https://www.espn.com/college-sports/basketball/recruiting/playerrankings/_/class/2026")]:
-              try:
-                  import urllib.request as U
-                  h = U.urlopen(U.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30).read()
-                  open(f"/tmp/college/{name}.html", "wb").write(h); print(name, "ok", len(h))
-              except Exception as e:
-                  print(name, "FAILED", e)
           import urllib.request
           for u in [f"{B}/teams/2305/schedule", f"{B}/scoreboard", f"{W}/athletes/5142731/stats"]:
               try:
