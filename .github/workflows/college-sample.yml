@@ -31,24 +31,35 @@ jobs:
               json.dump(d, open(f"/tmp/college/{name}.json", "w"))
               print(name, "ok" if d else "FAILED", url)
               return d
-          save("rankings", f"{B}/rankings")
           today = dt.date.today()
-          save("scoreboard_today", f"{B}/scoreboard?dates={today:%Y%m%d}&groups=50&limit=400")
-          save("scoreboard_yesterday", f"{B}/scoreboard?dates={(today - dt.timedelta(days=1)):%Y%m%d}&groups=50&limit=400")
-          save("scoreboard_week", f"{B}/scoreboard?dates={today:%Y%m%d}-{(today + dt.timedelta(days=6)):%Y%m%d}&groups=50&limit=900")
-          teams = save("teams", f"{B}/teams?limit=500")
-          t = next((x["team"] for x in teams["sports"][0]["leagues"][0]["teams"] if x["team"].get("location") == "Kansas"), None)
-          r = save("roster", f"{B}/teams/{t['id']}/roster") if t else None
-          ath = next((a for a in (r or {}).get("athletes", []) if "Stokes" in a.get("displayName", "")), None) or ((r or {}).get("athletes") or [None])[0]
-          if ath:
-              save("gamelog", f"{W}/athletes/{ath['id']}/gamelog")
-              save("athlete_stats", f"{W}/athletes/{ath['id']}/stats")
-              save("athlete", f"{W}/athletes/{ath['id']}")
+          y = today - dt.timedelta(days=1)
+          sb = save("scoreboard_yesterday", f"{B}/scoreboard?dates={y:%Y%m%d}&groups=50&limit=400")
+          ev = (sb or {}).get("events") or []
+          if ev:
+              save("summary", f"{B}/summary?event={ev[0]['id']}")
+          for name, url in [
+              ("byathlete", f"{W}/statistics/byathlete?region=us&lang=en&contentorigin=espn&isqualified=true&page=1&limit=50&sort=offensive.avgPoints%3Adesc"),
+              ("byathlete2", f"https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-college-basketball/statistics/byathlete?limit=50&page=1"),
+              ("standings", "https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings"),
+              ("standings_web", "https://site.web.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?region=us&lang=en&contentorigin=espn&type=0&level=1&sort=leaguewinpercent:desc"),
+              ("team_schedule", f"{B}/teams/2305/schedule"),
+              ("team", f"{B}/teams/2305"),
+              ("team_stats", f"{B}/teams/2305/statistics"),
+              ("groups", f"{B}/groups"),
+          ]:
+              save(name, url)
+          import urllib.request
+          for u in [f"{B}/teams/2305/schedule", f"{B}/scoreboard", f"{W}/athletes/5142731/stats"]:
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(u, headers={"Origin": "https://fullcourtgeekpress.com", "User-Agent": "Mozilla/5.0"}), timeout=30)
+                  print("CORS", u, r.headers.get("Access-Control-Allow-Origin"))
+              except Exception as e:
+                  print("CORS fail", u, e)
           PY
       - name: Save to the espn-samples branch
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin espn-samples || true
           if git rev-parse --verify origin/espn-samples >/dev/null 2>&1; then git checkout -B espn-samples origin/espn-samples; else git checkout --orphan espn-samples; git rm -rf . -q; fi
-          mkdir -p college && cp /tmp/college/* college/
+          rm -rf college && mkdir -p college && cp /tmp/college/* college/
           git add college && git commit -qm "College samples" && git push origin espn-samples
