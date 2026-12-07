@@ -109,6 +109,7 @@
     <h2>Future picks</h2>
     <p class="note">The top college players on our <a href="draft.html" style="color:var(--court)">2027 Draft Board</a>: season averages, their last game, and whether they're heating up (last 5 games vs their season).</p>
     <div class="pros" id="pros"></div>
+    <div class="more" id="prosMore"></div>
   </section>
 
   <footer>Scores, polls and stats from ESPN, updated with the site's daily update. Draft ranks from our Draft Board.</footer>
@@ -122,7 +123,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f1 = v => v == null ? "—" : (+v).toFixed(1);
-let D = null, POLL = 0, ALLUP = false, ALLRES = false;
+let D = null, POLL = 0, ALLUP = false, ALLRES = false, ALLPRO = false;
 const T = id => (D.teams[id] || {name: "?", logo: ""});
 const logo = (id, cls) => { const t = T(id); return t.logo ? `<img class="${cls || "logo"}" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ""; };
 const rankOf = id => { const r = D.polls[0] && D.polls[0].ranks.find(x => x.team === id); return r ? r.rank : null; };
@@ -164,7 +165,8 @@ function drawGames(){
 }
 function drawPros(){
   const P = D.prospects;
-  $("pros").innerHTML = P.length ? P.map(p => {
+  $("prosMore").innerHTML = P.length > 12 ? `<button id="proBtn">${ALLPRO ? "Show fewer" : `Show all ${P.length}`}</button>` : "";
+  $("pros").innerHTML = P.length ? P.slice(0, ALLPRO ? 99 : 12).map(p => {
     const s = p.season || {}, l = p.last, rk = rankOf(p.team);
     const form = p.l5pts != null && s.pts != null ? (p.l5pts - s.pts >= 2 ? `<span class="form up">▲ heating up: ${f1(p.l5pts)} pts in his last 5</span>` : s.pts - p.l5pts >= 2 ? `<span class="form dn">▼ cooling off: ${f1(p.l5pts)} pts in his last 5</span>` : "") : "";
     return `<div class="card p"><img class="ph" src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div>
@@ -174,6 +176,7 @@ function drawPros(){
       ${l ? `<div class="last">Last game: <b>${esc(l.res)} ${esc(l.score)}</b> ${esc(l.at)} ${esc(l.opp)} · <b>${l.pts ?? 0} pts, ${l.reb ?? 0} reb, ${l.ast ?? 0} ast</b> (${esc(l.fg)} FG, ${l.min ?? 0} min)</div>` : ""}
       ${form ? `<div class="last">${form}</div>` : ""}</div></div>`;
   }).join("") : `<div class="card empty">Prospect stats aren't in yet.</div>`;
+  if($("proBtn")) $("proBtn").onclick = () => { ALLPRO = !ALLPRO; drawPros(); };
 }
 async function init(){
   try{ D = await fetch("data/college.json?t=" + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null); }catch(_){ D = null; }
