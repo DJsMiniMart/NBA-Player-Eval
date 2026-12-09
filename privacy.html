@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Full Court Geek Press</title>
+<meta name="description" content="What Full Court Geek Press stores, what it doesn't, and the outside services the site uses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f2f4f8; --panel:#fff; --ink:#0f172a; --dim:#5b6475; --line:#dde2ea; --row:#f6f8fb; --accent:#C8102E; --court:#1D428A; --good:#2f9e44; --bad:#d6336c; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#0b1220; --panel:#121b2e; --ink:#e8edf6; --dim:#93a0b8; --line:#22304a; --row:#16213a; --accent:#ff4d63; --court:#7aa2ff; --good:#51cf66; --bad:#ff6b9a; } }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;}
+  a{color:var(--court);}
+  .nba-band{color:#fff;}
+  .band-in{max-width:860px;margin:0 auto;padding:30px 16px 28px;}
+  .band-in .eyebrow{font:700 13px/1 Inter,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#ff4d63;margin-bottom:10px;}
+  h1{font:700 48px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:0;}
+  h1 span{background:#C8102E;padding:0 8px;border-radius:4px;margin-left:4px;}
+  .lede{font-size:17px;opacity:.9;margin:12px 0 0;max-width:640px;}
+  main{max-width:860px;margin:0 auto;padding:10px 16px 60px;}
+  h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px;margin:34px 0 10px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0;}
+  .formula{font:600 clamp(16px,3.4vw,22px)/1.4 "Barlow Condensed",sans-serif;letter-spacing:.3px;text-align:center;padding:18px 12px;background:#0b0b0d;color:#fff;border-radius:12px;border-bottom:4px solid;border-image:linear-gradient(90deg,#1D428A 50%,#C8102E 50%) 1;}
+  .formula small{display:block;font:500 12.5px Inter,sans-serif;opacity:.75;margin-top:6px;letter-spacing:0;}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top;}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);}
+  td.w{font-weight:700;white-space:nowrap;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;}
+  .grid .card{margin:0;}
+  .grid h3{margin:0 0 6px;font:700 19px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.4px;}
+  .grid p{margin:0;color:var(--dim);font-size:14px;}
+  .big{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--accent);}
+  .note{color:var(--dim);font-size:13px;}
+  ul{padding-left:20px;} li{margin:4px 0;}
+  .tw{overflow-x:auto;}
+  @media (max-width:560px){ h1{font-size:38px;} }
+  .upd{color:var(--dim);font-size:13px;margin-top:6px;}
+  h3{font:700 19px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.4px;margin:18px 0 4px;}
+</style>
+</head>
+<body>
+<div class="nba-band"><div class="band-in">
+  <div class="eyebrow">Privacy</div>
+  <h1>Your data, <span>plainly</span></h1>
+  <p class="lede">Full Court Geek Press is a free fan site. We don't sell anything, we don't run ads, and we don't sell or share your information. Here's exactly what the site keeps and why.</p>
+  <p class="upd" style="color:rgba(255,255,255,.7)">Last updated December 9, 2026</p>
+</div></div>
+
+<main>
+  <h2>The short version</h2>
+  <div class="card"><ul>
+    <li>You don't need an account. Everything works without signing in.</li>
+    <li>Your picks, cards, lineups and settings are saved <b>in your own browser</b>, not on our servers.</li>
+    <li>If you choose to sign in with Google, we save a copy of that game data to your account so it follows you to other devices. That's all sign-in is used for.</li>
+    <li>We count visits with a privacy-friendly counter that uses no cookies and collects no personal information.</li>
+    <li>No ads, no ad trackers, no selling or sharing your data.</li>
+  </ul></div>
+
+  <h2>What's stored and where</h2>
+  <div class="card">
+    <h3>In your browser</h3>
+    <p>The site uses your browser's local storage to remember your favorite players and team, your picks and record in The Hypothesis, your cards, packs and lineup in The Holo Vault, and display settings. It stays on your device. Clearing your browser's site data erases it, unless you've turned on cloud save.</p>
+    <h3>Cloud save (optional)</h3>
+    <p>If you sign in with Google, we use Google Firebase to sign you in and to keep one record of your saved game data under your account. We receive your Google account's email address and an account ID from Google; we don't get your password. Each person can read and write only their own record. Sign out any time; to have your saved record deleted, contact us (below).</p>
+    <h3>Visit counting</h3>
+    <p>We use <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a> to count page views: which pages are read, the referring site, browser type, screen size and country. It uses no cookies and doesn't identify you or follow you to other sites. We use the totals to see what's popular and how many people visit.</p>
+  </div>
+
+  <h2>Outside services the site loads</h2>
+  <div class="card">
+    <p>Pages load some content directly from other companies' servers, which means your browser connects to them and they see your IP address, like any website you visit:</p>
+    <ul>
+      <li><b>Google Fonts</b>: the site's typefaces.</li>
+      <li><b>ESPN</b>: player photos, live scores and some college data.</li>
+      <li><b>NBA.com</b>: team logos.</li>
+      <li><b>Google Firebase</b>: only if you sign in for cloud save.</li>
+      <li><b>GoatCounter</b>: visit counting, as above.</li>
+    </ul>
+    <p>Links to other sites (news stories, highlights, references) follow those sites' own privacy policies.</p>
+  </div>
+
+  <h2>Picks and the card game</h2>
+  <div class="card">
+    <p>The Hypothesis and The Holo Vault are free games played with points that have no cash value. Nothing on the site takes or pays real money, and betting lines are shown for fun and information only. Sports betting content is intended for adults 21 and over.</p>
+  </div>
+
+  <h2>Kids</h2>
+  <div class="card"><p>The site isn't directed at children under 13, and we don't knowingly collect personal information from them. Cloud save sign-in is meant for users 13 and older.</p></div>
+
+  <h2>Changes and contact</h2>
+  <div class="card">
+    <p>If this policy changes, we'll update this page and the date at the top.</p>
+    <p id="contact">Questions, or want your cloud save deleted? <span id="contactWho">Use the contact on our <a href="media.html#contact">media kit</a> page.</span></p>
+  </div>
+  <p class="note">Full Court Geek Press is an independent fan site and isn't affiliated with or endorsed by the NBA, its teams or ESPN.</p>
+</main>
+<script src="nav.js"></script>
+<script>
+  const em = window.FCGP_SITE && FCGP_SITE.contact;
+  if(em) document.getElementById("contactWho").innerHTML = `Email <a href="mailto:${em}">${em}</a>.`;
+</script>
+</body>
+</html>

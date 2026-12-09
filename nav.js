@@ -54,6 +54,7 @@ const PAGES = [
   {label:"The Fossil Record",     sub:"Champions, MVPs, Coach of the Year, All-NBA", href:"history.html", match:p => /history\.html$/.test(p.path)},
   {label:"The Hypothesis",        sub:"Make your own picks, track your record vs Pulse and Vegas", href:"picks.html", match:p => /picks\.html$/.test(p.path)},
   {label:"Show Your Work",     sub:"What Pulse measures and how it's tested", href:"about.html",  match:p => /about\.html$/.test(p.path)},
+  {label:"Media Kit",          sub:"For podcasts, writers and partners", href:"media.html",  match:p => /media\.html$/.test(p.path)},
 ];
 /* [code, NBA logo id, name] for the team grid in the menu */
 const TEAM_LIST = [["ATL",1610612737,"Hawks"],["BOS",1610612738,"Celtics"],["BKN",1610612751,"Nets"],["CHA",1610612766,"Hornets"],
@@ -458,4 +459,33 @@ let raf = 0;
 const soon = () => { if(!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
 ready.then(() => { paint(); new MutationObserver(soon).observe(document.documentElement, {childList: true, subtree: true}); });
 window.Traded = {ready, player, team, chip, teamChip, title: pTitle, _all: () => (T && T.players) || {}};
+})();
+
+/* ---------- site footer (copyright, Pulse™, privacy, media kit) and visitor counting ----------
+   Visitor counts use GoatCounter (goatcounter.com): no cookies, no personal data, free for non-commercial sites.
+   The dashboard lives at https://<GC_CODE>.goatcounter.com once that site code is registered there. */
+(function(){
+"use strict";
+if(window.FCFoot) return; window.FCFoot = true;
+const GC_CODE = "fullcourtgeekpress";
+window.FCGP_SITE = {gc: GC_CODE, contact: ""};   // contact: the site's email address, once there is one
+const live = /(^|\.)fullcourtgeekpress\.com$/.test(location.hostname);
+function add(){
+  if(live && !document.querySelector("script[data-goatcounter]")){
+    const s = document.createElement("script"); s.async = true; s.src = "https://gc.zgo.at/count.js";
+    s.setAttribute("data-goatcounter", `https://${GC_CODE}.goatcounter.com/count`); document.head.appendChild(s);
+  }
+  if(document.querySelector(".fc-legal")) return;
+  const st = document.createElement("style");
+  st.textContent = `.fc-legal{max-width:1180px;margin:0 auto;padding:18px 16px 30px;color:#7b8496;font:12.5px/1.6 Inter,system-ui,sans-serif;text-align:center;border-top:1px solid rgba(127,140,160,.25);}
+    .fc-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px;} .fc-legal a:hover{color:#C8102E;} .fc-legal span{display:inline-block;}
+    @media print{.fc-legal{border:0;}}`;
+  document.head.appendChild(st);
+  const f = document.createElement("div"); f.className = "fc-legal";
+  f.innerHTML = `<span>© ${new Date().getFullYear()} Full Court Geek Press. All rights reserved.</span> <span>Pulse™ and the site's page names are trademarks of Full Court Geek Press.</span><br>
+    <a href="privacy.html">Privacy</a> · <a href="media.html">Media kit</a> · <a href="about.html">How Pulse works</a> · <span>For fun and information only. Picks are free; no real money. 21+.</span><br>
+    <span>Not affiliated with or endorsed by the NBA, its teams or ESPN.</span>`;
+  document.body.appendChild(f);
+}
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", add) : add();
 })();
