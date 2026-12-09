@@ -752,8 +752,10 @@ function maxPoints(night){
 /* ---------- The Hypothesis: tap a bet to make your own pick (mypicks.js keeps them in this browser) ---------- */
 function myPicksHtml(u){
   const o = MORNING && MORNING.odds && MORNING.odds[u.id];
-  if(!window.MyPicks || !o) return "";
-  const opts = MyPicks.options(u, o); if(!opts.length) return "";
+  if(!window.MyPicks) return "";
+  const waiting = `<div class="mp bet"><div class="h"><span>🎯 Your pick · <b>lines not posted yet</b></span></div><div class="note" style="margin:4px 0 0">Sportsbooks post lines through the day before a game. Picks open here as soon as this game's lines are in (we check every hour, 10 AM to 11 PM Central).</div></div>`;
+  if(!o) return MyPicks.started(u.t) ? "" : waiting;
+  const opts = MyPicks.options(u, o); if(!opts.length) return MyPicks.started(u.t) ? "" : waiting;
   const locked = MyPicks.started(u.t);
   const btn = x => { const cur = MyPicks.pickOf(u.id, x.type), on = cur && cur.side === x.side;
     const txt = x.type === "ml" ? `${esc(x.side)} ${sgnNum(x.odds)}` : x.type === "spread" ? `${esc(x.side)} ${x.line === 0 ? "PK" : sgnNum(x.line)}` : `${x.side === "over" ? "O" : "U"} ${x.line}`;
