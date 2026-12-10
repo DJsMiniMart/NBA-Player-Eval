@@ -706,7 +706,9 @@ async function playNight(d){
 }
 function weekOf(d){ const x = new Date(d + "T12:00:00"); const dow = (x.getDay() + 6) % 7; return addD(d, -dow); }
 function useContracts(ids){
-  ids.forEach(id => { const inLine = G.cards.filter(c => c.id === id && (G.start.includes(c.cid) || G.bench.includes(c.cid))), c = inLine[0] || G.cards.find(x => x.id === id);
+  ids.forEach(id => { const inLine = G.cards.filter(c => c.id === id && (G.start.includes(c.cid) || G.bench.includes(c.cid))), mine = G.cards.filter(x => x.id === id);
+    // charge a copy that still has games on its deal (the one in your lineup first), so a second copy's contract picks up where the first ran out
+    const c = inLine.find(x => x.gl > 0) || mine.find(x => x.gl > 0) || inLine[0] || mine[0];
     if(!c || c.gl == null) return; c.ten = (c.ten || 0) + 1;
     if(c.fund && c.fund.left > 0){ const take = c.gl > 1 ? c.fund.left / c.gl : c.fund.left; c.fund.left = Math.max(0, c.fund.left - take); G.st.opsUsed = (G.st.opsUsed || 0) + take; }
     c.gl = Math.max(0, c.gl - 1);
@@ -922,11 +924,16 @@ const contractLen = id => CLEN[(ratingOf(statOf(id)) || {cls: "gold"}).cls] || 2
 /* re-signing: pick a deal; longer = cheaper per game. Bird rights from games played for you (all deals): 30 = Early Bird, 60 = Full Bird.
    Bird: cheaper re-signing and part of his salary doesn't count toward your cap/tax. Expired and not re-signed within 7 days: Bird rights lapse. */
 const DEALS = [[15, 0.6, "Short"], [30, 1.0, "Standard"], [60, 1.5, "Long"]], BIRD_EARLY = 30, BIRD_FULL = 60, GRACE = 7;
-const birdOf = c => !c ? null : (c.ten || 0) >= BIRD_FULL ? "full" : (c.ten || 0) >= BIRD_EARLY ? "early" : null;
+/* games with you count for the player, not the card: every copy you own adds up (each game is charged to exactly one copy) */
+const tenOf = id => G.cards.filter(c => c.id === id).reduce((a, c) => a + (c.ten || 0), 0);
+const birdOf = c => !c ? null : tenOf(c.id) >= BIRD_FULL ? "full" : tenOf(c.id) >= BIRD_EARLY ? "early" : null;
 const BIRD = {full: {disc: 0.5, cap: 0.5, icon: "🐦", name: "Full Bird"}, early: {disc: 0.75, cap: 0.75, icon: "🐣", name: "Early Bird"}};
 const dealCostRaw = (c, len) => { const d = DEALS.find(x => x[0] === len) || DEALS[1], b = BIRD[birdOf(c)]; return Math.max(10, Math.round(buyPrice(c.id) * d[1] * (b ? b.disc : 1))); };   // priced off his free-agent (buy) price
 const dealCost = (c, len) => dealCostRaw(c, len);
 const resignCost = id => { const c = G.cards.find(x => x.id === id); return c ? dealCost(c, 15) : 10; };
+/* before cards are sold: their games with you move to a copy of the same player you're keeping */
+function keepTen(cids){ const drop = new Set(cids);
+  G.cards.filter(c => drop.has(c.cid) && c.ten).forEach(c => { const keep = G.cards.find(x => x.id === c.id && !drop.has(x.cid)); if(keep){ keep.ten = (keep.ten || 0) + c.ten; c.ten = 0; } }); }
 const cardFor = id => G.cards.filter(c => c.id === id).sort((a, b) => (b.ten || 0) - (a.ten || 0))[0];
 const capSalary = id => { const b = BIRD[birdOf(cardFor(id))]; return salaryOf(id) * (b ? b.cap : 1); };
 const daysSince = d => Math.floor((new Date(ymd() + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5);
@@ -959,7 +966,7 @@ function badges(id, name, team){
   if(ROOKIES.has(id)) out.push(`<span class="bdg rook" title="First NBA season">🆕 Rookie</span>`);
   if(POTW && POTW.id === id) out.push(`<span class="bdg potw" title="Player of the Week: ${POTW.prod} production in ${POTW.g} games last week">🏅 Player of the Week</span>`);
   ((LEG && LEG.awards) || []).filter(a => a.id === id && ["mvp", "fmvp", "dpoy", "roy"].includes(a.award)).forEach(a => out.push(`<span class="bdg aw" title="${esc(a.label)}: ${a.years.join(", ")}">${AWICON[a.award]} ${a.years.length > 1 ? a.years.length + "× " : ""}${esc(a.award === "mvp" ? "MVP" : a.award === "fmvp" ? "Finals MVP" : a.award === "dpoy" ? "DPOY" : "ROY")}</span>`));
-  { const bc = cardFor(id), b = birdOf(bc); if(b) out.push(`<span class="bdg bird" title="${BIRD[b].name}: ${bc.ten} games with you. Re-signing costs ${Math.round((1 - BIRD[b].disc) * 100)}% less, and ${Math.round((1 - BIRD[b].cap) * 100)}% of his salary doesn't count toward your cap or tax.">${BIRD[b].icon} ${BIRD[b].name}</span>`); }
+  { const bc = cardFor(id), b = birdOf(bc); if(b) out.push(`<span class="bdg bird" title="${BIRD[b].name}: ${tenOf(id)} games with you. Re-signing costs ${Math.round((1 - BIRD[b].disc) * 100)}% less, and ${Math.round((1 - BIRD[b].cap) * 100)}% of his salary doesn't count toward your cap or tax.">${BIRD[b].icon} ${BIRD[b].name}</span>`); }
   const ca = CAREER[id], st = statOf(id);
   if(ca && ca[0] >= 82 && st && st.g >= 5){ const now = fpg(st), d = (now - ca[1]) / ca[1];
     if(d <= -0.15) out.push(`<span class="bdg below" title="${now.toFixed(1)} production a game this season vs ${ca[1].toFixed(1)} for his career (${ca[0]} games). If he gets back to his usual level, his card value goes up: a hold (or buy-low) candidate.">📉 Below career −${Math.round(-d * 100)}%</span>`); }
@@ -1011,7 +1018,7 @@ function cardBack(c){
     <div class="bk-h">Contract</div>
     <p class="bk-n">${yrs.length ? yrs.map(y => `${esc(y[0].slice(2))}: <b>${$M(+String(y[1]).replace(/[^\d]/g, "") || 0)}</b>${y[2] ? ` (${esc(/player/i.test(y[2]) ? "PO" : /team/i.test(y[2]) ? "TO" : y[2])})` : ""}`).join(" · ") : `${$M(salaryOf(c.id))} this season`}</p>
     <div class="bk-h">With you</div>
-    <p class="bk-n">Since ${c.at ? md3(c.at) : "—"} (${days} day${days === 1 ? "" : "s"}) · value ${c.val != null ? c.val : "—"} → ${v} · ${c.ten || 0} games with you${b ? ` · ${BIRD[b].icon} ${BIRD[b].name}` : ""} · ${c.gl != null ? `${c.gl} games left on his deal` : ""}${c.bought ? ` · bought for ${c.bought.toLocaleString()}` : ""}</p>
+    <p class="bk-n">Since ${c.at ? md3(c.at) : "—"} (${days} day${days === 1 ? "" : "s"}) · value ${c.val != null ? c.val : "—"} → ${v} · ${tenOf(c.id)} games with you${b ? ` · ${BIRD[b].icon} ${BIRD[b].name}` : ""} · ${c.gl != null ? `${c.gl} games left on his deal` : ""}${c.bought ? ` · bought for ${c.bought.toLocaleString()}` : ""}</p>
     <p class="bk-tap">Tap to flip back · <a href="pe.html#/player/${encodeURIComponent(c.id)}">Full player page →</a></p>
   </div></div>`;
 }
@@ -1026,7 +1033,7 @@ function gCard(c, opts){
     ${opts.acts === false ? "" : `<div class="pc-bdgs">${badges(c.id, c.name, team)}</div>${nextHtml(team)}`}
     <div class="pc-stats"><div><b>${per("pts")}</b><span>PTS</span></div><div><b>${per("trb")}</b><span>REB</span></div><div><b>${per("ast")}</b><span>AST</span></div><div><b>${st && st.g ? fpg(st).toFixed(1) : "—"}</b><span>PROD</span></div></div>
     <div class="pc-line val"><b>${$M(salaryOf(c.id))}</b> salary${(() => { const pl = st ? playsLike(st) : null; if(!pl || !pl.ok || !pl.sal) return ""; return pl.like >= 2 * pl.sal && pl.like - pl.sal >= 5e6 ? ` · <span class="up">💰 plays like ${$M(pl.like)}</span>` : pl.sal >= 2 * pl.like && pl.sal - pl.like >= 10e6 ? ` · <span class="dn">💸 plays like ${$M(pl.like)}</span>` : ""; })()}</div>
-    ${c.gl != null && opts.acts !== false ? `<div class="pc-line ctr ${c.gl === 0 ? "exp" : c.gl <= RESIGN_AT ? "low" : ""}">📝 ${c.gl === 0 ? `<b>Contract expired</b>: he sits until you re-sign him${c.ten && c.exp && !c.lapsed ? ` · re-sign within ${Math.max(0, GRACE - daysSince(c.exp))}d to keep his ${(c.ten || 0) >= BIRD_EARLY ? "Bird rights" : "games toward Bird rights"}` : ""}` : `<b>${c.gl}</b> game${c.gl === 1 ? "" : "s"} left${c.len ? ` of ${c.len}` : ""}${c.fund && c.fund.left > 0 ? ` · ${perGame(c).toFixed(1)} a game · <b>${Math.round(c.fund.left)}</b> in his fund` : ""}`}<br><small>${birdOf(c) ? `${BIRD[birdOf(c)].icon} <b>${BIRD[birdOf(c)].name}</b> · ` : ""}${c.ten || 0} games with you${!birdOf(c) ? ` · Early Bird at ${BIRD_EARLY}` : birdOf(c) === "early" ? ` · Full Bird at ${BIRD_FULL}` : ""}</small></div>` : ""}
+    ${c.gl != null && opts.acts !== false ? `<div class="pc-line ctr ${c.gl === 0 ? "exp" : c.gl <= RESIGN_AT ? "low" : ""}">📝 ${c.gl === 0 ? `<b>Contract expired</b>: he sits until you re-sign him${tenOf(c.id) && c.exp && !c.lapsed && !G.cards.some(x => x.id === c.id && x.gl > 0) ? ` · re-sign within ${Math.max(0, GRACE - daysSince(c.exp))}d to keep his ${tenOf(c.id) >= BIRD_EARLY ? "Bird rights" : "games toward Bird rights"}` : G.cards.some(x => x.id === c.id && x.gl > 0) ? " · your other copy of him is under contract, so his games keep counting" : ""}` : `<b>${c.gl}</b> game${c.gl === 1 ? "" : "s"} left${c.len ? ` of ${c.len}` : ""}${c.fund && c.fund.left > 0 ? ` · ${perGame(c).toFixed(1)} a game · <b>${Math.round(c.fund.left)}</b> in his fund` : ""}`}<br><small>${birdOf(c) ? `${BIRD[birdOf(c)].icon} <b>${BIRD[birdOf(c)].name}</b> · ` : ""}${tenOf(c.id)} games with you${!birdOf(c) ? ` · Early Bird at ${BIRD_EARLY}` : birdOf(c) === "early" ? ` · Full Bird at ${BIRD_FULL}` : ""}</small></div>` : ""}
     <div class="pc-line val"><b>Value ${v}</b>${dv ? ` <span class="${dv > 0 ? "up" : "dn"}">${dv > 0 ? "▲" : "▼"}${Math.abs(dv)}</span> since you got him${(() => { if(dv <= 0 || !c.at) return ""; const days = Math.floor((new Date(ymd() + "T12:00:00") - new Date(c.at + "T12:00:00")) / 864e5); return days >= HOLD_DAYS ? ` · <b class="up">sell now: +${Math.round(dv * HOLD_BONUS)} hold bonus</b>` : ` · hold bonus in ${HOLD_DAYS - days}d`; })()}` : " · same as when you got him"}</div>
     ${opts.tags ? `<div class="pc-tags">${opts.tags}</div>` : ""}
     ${opts.acts === false ? "" : `<div class="pc-acts">${inStart || inBench ? `<button data-gout="${c.cid}" title="Take him out of the lineup">Out</button>${inBench ? `<button data-gstart="${c.cid}">Start</button>` : `<button data-gbench="${c.cid}">Bench</button>`}`
@@ -1152,7 +1159,8 @@ function drawGame(){
     G.cards.forEach(c => { if(c.gl == null){ c.gl = contractLen(c.id); fix = true; }
       if(c.len == null){ c.len = CLEN[c.tier] || c.gl; c.ten = c.ten != null ? c.ten : Math.max(0, c.len - c.gl); fix = true; }
       if(c.gl === 0 && !c.exp){ c.exp = ymd(); fix = true; }
-      if(c.gl === 0 && c.exp && !c.lapsed && daysSince(c.exp) > GRACE){ c.lapsed = true; if(c.ten){ lapsed.push(c.name); c.ten = 0; } fix = true; } });
+      if(c.gl === 0 && c.exp && !c.lapsed && daysSince(c.exp) > GRACE && !G.cards.some(x => x.id === c.id && x.gl > 0)){ c.lapsed = true;
+        if(tenOf(c.id)){ lapsed.push(c.name); G.cards.forEach(x => { if(x.id === c.id) x.ten = 0; }); } fix = true; } });
     if(lapsed.length) toast2(`Bird rights lapsed: ${lapsed.join(", ")} (not re-signed within ${GRACE} days)`);
     if(fix) gSave(); }
   if(G.expired && G.expired.length){ toast2(`📝 Contract${G.expired.length === 1 ? "" : "s"} up: ${G.expired.slice(0, 3).join(", ")}${G.expired.length > 3 ? "…" : ""} expired: they sit until you re-sign them (button on the card).`); G.expired = []; gSave(); }   // older saves: best 10 cards outside the lineup become reserves
@@ -1207,7 +1215,7 @@ function drawRules(){
     <li><b>Milestone trophies:</b> 31 trophies for things like your first 3–0 night, win streaks, 100 nightly wins, a 300-point night, selling high, a month under the cap and earning 25,000 points. See them all (with your progress) in the trophy case at the top.</li>
     <li><b>Contracts:</b> every card has a contract for games he actually plays for you. New cards start on a rookie deal by tier (Galaxy Opal 12, Diamond 15, Amethyst 18, Ruby 20, Gold 25 games), already paid for by the pack or purchase. With 3 or fewer left, re-sign him at his <b>free-agent price</b> (what it costs to buy his card today): <b>Short (15 games, 0.6×)</b>, <b>Standard (30, 1.0×)</b> or <b>Long (60, 1.5×)</b>. Longer costs less per game. At 0 he sits until you re-sign him; wait more than ${GRACE} days and his Bird rights lapse.</li>
     <li><b>Slush fund and operational funds:</b> your points (picks, nightly games, bonuses, sales) are your <b>slush fund</b>, used for packs, buying cards and contracts. When you re-sign a player, the deal's points move into his own <b>operational fund</b> and are used up one game at a time, only for him (a 15-game deal for 150 = 10 a game). Sell him with games left and the <b>buyout</b> keeps ${Math.round(BUYOUT * 100)}% of what's left in his fund; the rest comes back to your slush fund.</li>
-    <li><b>Bird rights:</b> games he plays for you add up across every deal. 🐣 <b>Early Bird</b> at ${BIRD_EARLY} games: re-signing costs 25% less and 25% of his salary doesn't count toward your cap or tax. 🐦 <b>Full Bird</b> at ${BIRD_FULL}: 50% less and half his salary doesn't count. Selling the card resets it; keepers keep it.</li>
+    <li><b>Bird rights:</b> games he plays for you add up across every deal and every copy of his card you own (a second copy picks up where the first one's contract ends). 🐣 <b>Early Bird</b> at ${BIRD_EARLY} games: re-signing costs 25% less and 25% of his salary doesn't count toward your cap or tax. 🐦 <b>Full Bird</b> at ${BIRD_FULL}: 50% less and half his salary doesn't count. Selling his last card resets it (sell a duplicate and its games move to the copy you keep); keepers keep it.</li>
     <li><b>Buy a card:</b> on any player's page, tap "Buy his card". Price is ${BUY_MULT}× his card value (the best cards cost about 1,800; at least ${BUY_MIN}). He goes to your reserves with a fresh contract. Great for grabbing an underpaid player before everyone else notices.</li>
     <li><b>Player market:</b> every player this season with his salary, buy price (free-agent price), sell value and what he'd add to your luxury tax each night. Search, filter by position and sort by price, OVR, production or best production per salary dollar.</li>
     <li><b>Scout:</b> the Buy-low list finds veterans playing 10%+ below their career production, with their salary, buy price and what they'd sell for if they bounce back. Filter by salary, sort by upside, and add anyone to My scouting to track his price.</li>
@@ -1442,8 +1450,8 @@ function applyPrize(P, depth){
 function showResign(c){
   const st = statOf(c.id), b = birdOf(c), bal = balance();
   $("gOpen").innerHTML = `<div class="opening"><h3>Re-sign ${esc(c.name)}</h3>
-    <p style="margin:0 0 8px">Free-agent price: <b>${buyPrice(c.id).toLocaleString()}</b> (what any team would pay to buy his card today). ${c.gl ? `${c.gl} game${c.gl === 1 ? "" : "s"} left on his deal; the new one is added on.` : "His contract is up."} ${c.ten || 0} games with you${b ? ` · <b>${BIRD[b].icon} ${BIRD[b].name}</b>: ${Math.round((1 - BIRD[b].disc) * 100)}% off` : ` · Early Bird at ${BIRD_EARLY}, Full Bird at ${BIRD_FULL}`}. You have ${bal.toLocaleString()} points.</p>
-    <div class="deals">${DEALS.map(([len, f, name]) => { const cost = dealCost(c, len), after = (c.ten || 0) + len, gets = after >= BIRD_FULL ? "Full Bird by the end" : after >= BIRD_EARLY ? "Early Bird by the end" : "";
+    <p style="margin:0 0 8px">Free-agent price: <b>${buyPrice(c.id).toLocaleString()}</b> (what any team would pay to buy his card today). ${c.gl ? `${c.gl} game${c.gl === 1 ? "" : "s"} left on his deal; the new one is added on.` : "His contract is up."} ${tenOf(c.id)} games with you${b ? ` · <b>${BIRD[b].icon} ${BIRD[b].name}</b>: ${Math.round((1 - BIRD[b].disc) * 100)}% off` : ` · Early Bird at ${BIRD_EARLY}, Full Bird at ${BIRD_FULL}`}. You have ${bal.toLocaleString()} points.</p>
+    <div class="deals">${DEALS.map(([len, f, name]) => { const cost = dealCost(c, len), after = tenOf(c.id) + len, gets = after >= BIRD_FULL ? "Full Bird by the end" : after >= BIRD_EARLY ? "Early Bird by the end" : "";
       return `<button class="deal" data-dealpick="${c.cid}|${len}"${bal < cost ? " disabled" : ""}><b>${name}</b><span>${len} games</span><strong>${cost.toLocaleString()} pts</strong><small>${(cost / len).toFixed(1)} a game${gets ? ` · ${gets}` : ""}</small></button>`; }).join("")}</div>
     <p class="note" style="margin:8px 0;opacity:.85">The deal's points move from your slush fund into his operational fund and are used up one game at a time, only for him. Longer deals cost less per game. Sell him with games left and the buyout keeps half of what's left in his fund; the other half comes back to you.</p>
     <button class="gbtn alt" data-closeopen>Not now</button></div>`;
@@ -1585,7 +1593,7 @@ function setupGame(){
       const back = buyoutBack(c);
       if(t.dataset.sure !== "1"){ t.dataset.sure = "1"; t.textContent = back ? `Sure? +${v} +${back} back` : `Sure? +${v}`; setTimeout(() => { if(t.isConnected){ t.dataset.sure = ""; t.textContent = `Sell ${v}`; } }, 3000); return; }
       if(back){ G.refund = (G.refund || 0) + back; G.st.buyouts = (G.st.buyouts || 0) + 1; }
-      G.cards = G.cards.filter(x => x.cid !== c.cid); G.res = G.res.filter(x => x !== c.cid); const was = G.start.includes(c.cid) || G.bench.includes(c.cid); G.start = G.start.filter(x => x !== c.cid); G.bench = G.bench.filter(x => x !== c.cid); if(was) snap();
+      keepTen([c.cid]); G.cards = G.cards.filter(x => x.cid !== c.cid); G.res = G.res.filter(x => x !== c.cid); const was = G.start.includes(c.cid) || G.bench.includes(c.cid); G.start = G.start.filter(x => x !== c.cid); G.bench = G.bench.filter(x => x !== c.cid); if(was) snap();
       if(c.val != null && v - c.val >= 100) G.st.sellHigh = 1;
       const hb = holdBonus(c, valueOf(ratingOf(statOf(c.id))));
       G.sold += v + hb; gSave(); drawGame(); return toast(`${hb ? `📈 Held and sold ${c.name} for ${v} + ${hb} hold bonus` : `Sold ${c.name} for ${v} points`}${back ? ` · buyout: ${back} of his operational fund back` : ""}`); }
@@ -1594,7 +1602,7 @@ function setupGame(){
       if(!drop.size) return toast("No duplicates to sell");
       if(t.dataset.sure !== "1"){ t.dataset.sure = "1"; t.textContent = `Sell ${drop.size} for ${v}?`; return; }
       let hbs = 0; G.cards.filter(c => drop.has(c.cid)).forEach(c => { const cv = sellValue(c); if(c.val != null && cv - c.val >= 100) G.st.sellHigh = 1; hbs += holdBonus(c, cv); const bk = buyoutBack(c); if(bk) G.refund = (G.refund || 0) + bk; }); v += hbs;
-      G.cards = G.cards.filter(c => !drop.has(c.cid)); G.res = G.res.filter(x => !drop.has(x)); G.sold += v; gSave(); drawGame(); return toast(`Sold ${drop.size} duplicate${drop.size === 1 ? "" : "s"} for ${v} points`); }
+      keepTen([...drop]); G.cards = G.cards.filter(c => !drop.has(c.cid)); G.res = G.res.filter(x => !drop.has(x)); G.sold += v; gSave(); drawGame(); return toast(`Sold ${drop.size} duplicate${drop.size === 1 ? "" : "s"} for ${v} points`); }
   });
 }
 async function init(){
