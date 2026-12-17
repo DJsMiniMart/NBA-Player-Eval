@@ -13,7 +13,7 @@ and writes data/seasons.json so the page can offer a season picker.
 rebounds separately, so it's the earliest season the formula can be run on.
 
 Formula (season totals):
-  ((PTS + 2*AST + REB + 2*STL + 2*BLK) - 2*TOV) / MP
+  ((PTS + 2*AST + REB + 3*STL + 2*BLK) - 2*TOV) / MP
   (the same as using per-game numbers divided by minutes per game)
   The NBA didn't record turnovers before 1977-78, so nothing is subtracted for 1973-74 to 1976-77.
 
@@ -44,7 +44,7 @@ HISTORY_PATH = os.path.join(DATA_DIR, "history.json")
 SEASONS_PATH = os.path.join(DATA_DIR, "seasons.json")
 ALLTIME_PATH = os.path.join(DATA_DIR, "alltime.json")
 # Saved seasons are re-scored with this whenever it changes, so edit stat_value() and this together.
-FORMULA = "((PTS + AST*2 + REB + STL*2 + BLK*2) - TOV*2) / MP"
+FORMULA = "((PTS + AST*2 + REB + STL*3 + BLK*2) - TOV*2) / MP"
 FIRST_TOV_SEASON = 1978   # 1977-78: first season with turnovers
 # first season with steals, blocks and offensive/defensive rebounds (1973-74 -> 1974)
 FIRST_SEASON = 1974
@@ -66,11 +66,11 @@ MULTI_TEAM = re.compile(r"^(TOT|\dTM)$")
 
 
 def stat_value(p):
-    """The stat: ((PTS + AST*2 + REB + STL*2 + BLK*2) - TOV*2) / minutes played."""
+    """The stat: ((PTS + AST*2 + REB + STL*3 + BLK*2) - TOV*2) / minutes played."""
     if not p["mp"]:
         return None
     reb = p.get("trb") if p.get("trb") is not None else (p.get("drb") or 0) + (p.get("orb") or 0)
-    total = p["pts"] + p["ast"] * 2 + reb + p["stl"] * 2 + p["blk"] * 2 - (p.get("tov") or 0) * 2
+    total = p["pts"] + p["ast"] * 2 + reb + p["stl"] * 3 + p["blk"] * 2 - (p.get("tov") or 0) * 2
     return total / p["mp"]
 
 
@@ -349,7 +349,7 @@ def main():
 
 def write_career(year):
     """data/career.json: each current player's per-game production in earlier seasons (card game formula:
-    PTS + 2*AST + REB + 2*STL + 2*BLK - 2*TOV, the same weights as Pulse), to flag players playing below their career level."""
+    PTS + 2*AST + REB + 3*STL + 2*BLK - 2*TOV, the same weights as Pulse), to flag players playing below their career level."""
     import glob
     cur = {p.get("id") for p in ((load_json(STATS_PATH, {}) or {}).get("players") or []) if p.get("id")}
     tot = {}
@@ -362,7 +362,7 @@ def write_career(year):
                 continue
             t = tot.setdefault(i, [0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
             t[0] += p["g"]
-            t[1] += (p.get("pts", 0) + 2 * p.get("ast", 0) + p.get("trb", 0) + 2 * p.get("stl", 0) + 2 * p.get("blk", 0) - 2 * p.get("tov", 0))
+            t[1] += (p.get("pts", 0) + 2 * p.get("ast", 0) + p.get("trb", 0) + 3 * p.get("stl", 0) + 2 * p.get("blk", 0) - 2 * p.get("tov", 0))
             t[2] += 1
             for j, k in enumerate(["pts", "trb", "ast", "stl", "blk", "mp", "fg", "fga", "fg3", "fg3a"]):
                 t[3 + j] += p.get(k, 0) or 0
@@ -406,6 +406,47 @@ def run_step(name, fn):
         traceback.print_exc()
 
 
+def rebuild_history(season, days, names):
+    """Re-score the trend history with the current formula from this season's game logs (data/teams/plogs.json):
+    each day's value is the player's season to date through the games before that day."""
+    logs = load_json(os.path.join(DATA_DIR, "teams", "plogs.json"), {})
+    idmap = load_json(os.path.join(DATA_DIR, "idmap.json"), {})
+    if str(logs.get("season")) != season:
+        print(f"History rebuild skipped: game logs are for {logs.get('season')}")
+        return None
+    cols, games = logs.get("cols") or [], logs.get("games") or []
+    ix = {c: i for i, c in enumerate(cols)}
+    need = ("game", "min", "pts", "ast", "dreb", "oreb", "stl", "blk", "tov")
+    if not days or not games or any(c not in ix for c in need):
+        return None
+    dates = [g[1] for g in games]
+    runs = []   # (date, bbr id, min, production)
+    for espn, (name, rows) in (logs.get("players") or {}).items():
+        pid = idmap.get(str(espn))
+        if not pid:
+            continue
+        names.setdefault(pid, name)
+        for r in rows:
+            gi = r[ix["game"]]
+            if not (0 <= gi < len(dates)) or not r[ix["min"]]:
+                continue
+            reb = r[ix["dreb"]] + r[ix["oreb"]]
+            prod = r[ix["pts"]] + r[ix["ast"]] * 2 + reb + r[ix["stl"]] * 3 + r[ix["blk"]] * 2 - r[ix["tov"]] * 2
+            runs.append((dates[gi], pid, r[ix["min"]], prod))
+    runs.sort()
+    out, tot, k = {}, {}, 0
+    for day in days:
+        while k < len(runs) and runs[k][0] < day:
+            _, pid, m, pr = runs[k]
+            t = tot.setdefault(pid, [0.0, 0.0])
+            t[0] += m
+            t[1] += pr
+            k += 1
+        out[day] = {pid: round(t[1] / t[0], 4) for pid, t in tot.items() if t[0] >= 1}
+    print(f"History rebuilt with the new formula: {len(out)} days from {len(runs)} player games")
+    return {"season": season, "formula": FORMULA, "days": out, "names": names}
+
+
 def save_current(now, season, url, players):
     stats = {"season": season, "updatedAt": now.isoformat(timespec="seconds"),
              "checkedAt": now.isoformat(timespec="seconds"), "source": url,
@@ -416,8 +457,10 @@ def save_current(now, season, url, players):
 
     # history: {"season": "2026-27", "days": {"2026-11-01": {"playerId": value, ...}}, "names": {...}}
     hist = load_json(HISTORY_PATH, {})
+    if hist.get("season") == season and hist.get("formula") != FORMULA:
+        # the formula changed: re-score every day so far from the game logs, so the trend charts keep their history
+        hist = rebuild_history(season, sorted(hist.get("days") or {}), hist.get("names") or {}) or {}
     if hist.get("season") != season or hist.get("formula") != FORMULA:
-        # new season, or the formula changed (old daily numbers can't be re-scored) -> start the trend over
         hist = {"season": season, "formula": FORMULA, "days": {}, "names": {}}
     day = now.astimezone(dt.timezone(dt.timedelta(hours=-5))).date().isoformat()
     hist["days"][day] = {p["id"]: p["value"] for p in players if p["mp"] >= 1}

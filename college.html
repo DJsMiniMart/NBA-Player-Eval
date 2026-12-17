@@ -205,7 +205,7 @@
 
   <section id="best">
     <h2 data-jump="Best lines">Best performances</h2>
-    <p class="note" id="bestNote">The best stat lines in the country from the latest night of games, ranked by production (points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, the Pulse weights).</p>
+    <p class="note" id="bestNote">The best stat lines in the country from the latest night of games, ranked by production (points + 2×assists + rebounds + 3×steals + 2×blocks − 2×turnovers, the Pulse weights).</p>
     <div class="card" id="bestList"></div>
   </section>
 
@@ -218,7 +218,7 @@
 
   <section id="cpulse">
     <h2 data-jump="College Pulse">College Pulse</h2>
-    <p class="note">Our Pulse rating on college players: production per minute (points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, divided by minutes). Players with 20+ minutes a game. <span class="tag pro">Prospect</span> rows are in The Incubator.</p>
+    <p class="note">Our Pulse rating on college players: production per minute (points + 2×assists + rebounds + 3×steals + 2×blocks − 2×turnovers, divided by minutes). Players with 20+ minutes a game. <span class="tag pro">Prospect</span> rows are in The Incubator.</p>
     <div class="row"><span class="seg" id="cpSeg"></span></div>
     <div class="card scroll" id="cpTable"></div>
     <div class="card box" id="cpPros" style="margin-top:10px"></div>
@@ -293,7 +293,7 @@ const T = id => (D.teams[id] || {name: "?", logo: ""});
 const logo = (id, cls) => { const t = T(id); return t.logo ? `<img class="${cls || "logo"}" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ""; };
 const tn = (id, txt) => `<span class="tm" data-team="${esc(id)}">${esc(txt ?? T(id).name)}</span>`;
 const fold = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
-const W8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 2], ["blk", 2], ["tov", -2]];
+const W8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 3], ["blk", 2], ["tov", -2]];
 const prod = r => W8.reduce((a, [k, w]) => a + (r[k] || 0) * w, 0);
 const pulseOf = r => r && r.min ? prod(r) / r.min : null;
 const f2 = v => v == null ? "—" : (+v).toFixed(2);
@@ -384,7 +384,7 @@ function drawBest(){
   const B = D.best;
   if(!B || !B.lines || !B.lines.length){ $("bestList").innerHTML = `<div class="empty">No finished games yet.</div>`; return; }
   const day = new Date(B.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "long", month: "short", day: "numeric"});
-  $("bestNote").innerHTML = `The best stat lines in the country on <b>${esc(day)}</b> (${B.n} games), ranked by production: points + 2×assists + rebounds + 2×steals + 2×blocks − 2×turnovers, the Pulse weights.`;
+  $("bestNote").innerHTML = `The best stat lines in the country on <b>${esc(day)}</b> (${B.n} games), ranked by production: points + 2×assists + rebounds + 3×steals + 2×blocks − 2×turnovers, the Pulse weights.`;
   $("bestList").innerHTML = B.lines.slice(0, 10).map((x, i) => {
     const bits = [[x.pts, "PTS"], [x.reb, "REB"], [x.ast, "AST"], [x.stl, "STL"], [x.blk, "BLK"]].filter(([v], j) => j < 3 || v >= 2).map(([v, l]) => `${v} ${l}`).join(" · ");
     return `<div class="bl"><span class="n">${i + 1}</span><img class="ph" src="${esc(head(x.id))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">

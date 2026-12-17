@@ -85,7 +85,7 @@ async function seasonRows(){
   const d = await get("teams/players.json"); if(!d) return null;
   const C = d.cols, ix = k => C.indexOf(k);
   const rows = d.players.map(r => { const o = {}; C.forEach((k, i) => o[k] = r[i]); o.reb = (o.dreb || 0) + (o.oreb || 0);
-    o.pulse = o.min ? (o.pts + 2 * o.ast + o.reb + 2 * o.stl + 2 * o.blk - 2 * o.tov) / o.min : 0; return o; });
+    o.pulse = o.min ? (o.pts + 2 * o.ast + o.reb + 3 * o.stl + 2 * o.blk - 2 * o.tov) / o.min : 0; return o; });
   const most = Math.max(...rows.map(r => r.g || 0));
   return {rows, season: d.season, minG: Math.max(1, Math.ceil(most / 2)), most, ix};
 }
@@ -423,7 +423,7 @@ async function statQuery(raw, p, teams){
   return {html: `<p class="ask-a">${head}</p>${most && !career ? byPlayer + tbl("Every season", hits) : tbl(career ? "Careers" : "Every season", hits) + (!career && P.length > 1 && P[0].n > 1 && P.length < hits.length ? `<details class="ask-more"><summary>By player</summary>${byPlayer}</details>` : "")}<p class="ask-n">${esc(notes.join(" "))}</p>`, href: "history.html", more: "The Fossil Record"};
 }
 /* ---------- college (The Test Tube's data) ---------- */
-const CW8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 2], ["blk", 2], ["tov", -2]];
+const CW8 = [["pts", 1], ["ast", 2], ["reb", 1], ["stl", 3], ["blk", 2], ["tov", -2]];
 const cprod = r => CW8.reduce((a, [k, w]) => a + (r[k] || 0) * w, 0);
 const cpulse = r => r && r.min ? cprod(r) / r.min : null;
 const CMAP = {pts: "pts", trb: "reb", ast: "ast", stl: "stl", blk: "blk", tov: "tov", mp: "min", fg3: "tpm", fgp: "fgp", fg3p: "tpp", ftp: "ftp"};

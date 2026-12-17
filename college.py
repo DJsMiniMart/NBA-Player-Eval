@@ -211,7 +211,7 @@ def prospects(team_list):
     return out
 
 
-PROD = (("pts", 1), ("ast", 2), ("reb", 1), ("stl", 2), ("blk", 2), ("tov", -2))   # the site's Pulse weights
+PROD = (("pts", 1), ("ast", 2), ("reb", 1), ("stl", 3), ("blk", 2), ("tov", -2))   # the site's Pulse weights
 
 
 def prod(r):
