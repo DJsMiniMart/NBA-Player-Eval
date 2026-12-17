@@ -48,13 +48,9 @@ jobs:
               ("groups", f"{B}/groups"),
           ]:
               save(name, url)
-          C = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball"
-          idx = save("recruits_index", f"{C}/seasons/2027/recruits?limit=1000") or {}
-          for k, it in enumerate((idx.get("items") or [])[:3]):
-              save(f"recruit_{k}", it["$ref"])
-          for name, url in [("transfers_a", f"{C}/transfers?limit=5"), ("transfers_b", f"{C}/seasons/2027/transfers?limit=5"),
-                            ("transfers_c", f"{C}/seasons/2026/transfer-portal?limit=5"), ("recruits_2026", f"{C}/seasons/2026/recruits?limit=3"),
-                            ("ath_core", f"{C}/athletes/5142731")]:
+          N = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
+          for name, url in [("nba_roster_den", f"{N}/teams/den/roster"), ("nba_roster_lac", f"{N}/teams/lac/roster"),
+                            ("nba_tx", f"{N}/transactions?page=1"), ("nba_ath_gordon", "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/3064290")]:
               save(name, url)
           import urllib.request
           for u in [f"{B}/teams/2305/schedule", f"{B}/scoreboard", f"{W}/athletes/5142731/stats"]:
@@ -66,7 +62,7 @@ jobs:
           PY
       - name: Run college.py (output saved as a sample only)
         run: |
-          time python college.py
+          true
           cp data/college.json data/college_season.json /tmp/college/
           git checkout -- data/ && git clean -fdq data/
       - name: Save to the espn-samples branch
