@@ -295,6 +295,94 @@ def traded_map(trades, since):
         v.sort()
     return {"since": since, "players": players, "teams": teams}
 
+# ---------- trades seen on the rosters before ESPN's transaction log lists them ----------
+ROSTERS = os.path.join(HERE, "data", "rosters.json")
+BBR_CODE = {"BRK": "BKN", "CHO": "CHA", "PHO": "PHX"}
+CENTRAL = dt.timezone(dt.timedelta(hours=-6))
+
+
+def team_rosters():
+    """{espn id: [team, name, pos]} from all 30 ESPN rosters, or None if any team didn't answer (no half snapshots)."""
+    out = {}
+    for tid in range(1, 31):
+        d = get_json(f"{SITE}/teams/{tid}/roster")
+        team = tri(((d or {}).get("team") or {}).get("abbreviation"))
+        ath = (d or {}).get("athletes") or []
+        if not team or not ath:
+            return None
+        if ath and "items" in ath[0]:
+            ath = [x for g in ath for x in g.get("items") or []]
+        for a in ath:
+            if a.get("id"):
+                out[str(a["id"])] = [team, a.get("displayName") or a.get("fullName") or "", ((a.get("position") or {}).get("abbreviation") or "")]
+        time.sleep(0.15)
+    return out
+
+
+def baseline():
+    """First run only: each player's team from the site's stats (Basketball-Reference), keyed by ESPN id."""
+    idmap = load(os.path.join(HERE, "data", "idmap.json"), {}) or {}
+    stats = load(os.path.join(HERE, "data", "stats.json"), {}) or {}
+    team = {p["id"]: BBR_CODE.get(p.get("team"), p.get("team")) for p in stats.get("players") or [] if len(str(p.get("team") or "")) == 3}
+    return {e: team[b] for e, b in idmap.items() if b in team}
+
+
+def roster_moves(espn_rows, fresh, now):
+    """Trades that show up as players switching rosters, as ESPN-style transaction lines (one per receiving team).
+    A move counts as a trade when players went both ways between the teams, or ESPN's headlines call it a trade.
+    Each line is kept until ESPN's own transaction log lists the same players."""
+    snap = load(ROSTERS, {}) or {}
+    cur = team_rosters()
+    today = now.astimezone(CENTRAL).date().isoformat()
+    kept = [m for m in snap.get("moves") or [] if (now.date() - dt.date.fromisoformat(m[0])).days <= 30]
+    if cur is not None:
+        prev = {k: v[0] for k, v in (snap.get("players") or {}).items()} or baseline()
+        moves = [(pid, cur[pid][1], cur[pid][2], prev[pid], cur[pid][0]) for pid in cur
+                 if prev.get(pid) and prev[pid] != cur[pid][0] and prev[pid] in TEAM_WORDS]
+        listed = {m for row in kept for m in row[4]}
+        logged = " ".join(fold(r[2]) for r in espn_rows if r[3] == "trade" and (now.date() - dt.date.fromisoformat(r[0])).days <= 90)
+        moves = [m for m in moves if m[0] not in listed and f" {fold(m[1])} " not in f" {logged} "]   # already in ESPN's log
+        if moves:
+            # connect the teams that swapped players; each connected group is one deal
+            parent = {}
+
+            def find(x):
+                parent.setdefault(x, x)
+                while parent[x] != x:
+                    x = parent[x]
+                return x
+            for _, _, _, a, b in moves:
+                parent[find(a)] = find(b)
+            deals = {}
+            for m in moves:
+                deals.setdefault(find(m[3]), []).append(m)
+            heads = " ".join((a.get("h") or "") + " " + (a.get("d") or "") for a in fresh if (a.get("t") or "")[:10] >= (now.date() - dt.timedelta(days=3)).isoformat())
+            for ms in deals.values():
+                gives = {m[3] for m in ms}
+                gets = {m[4] for m in ms}
+                news_says = any(re.search(r"\btrad", heads, re.I) and fold(m[1]).split(" ")[-1] in fold(heads) for m in ms)
+                if not (gives & gets) and not news_says:
+                    continue          # a one-way move nobody calls a trade (a waiver claim or a signing): not a trade
+                for team in sorted(gets):
+                    inn = [m for m in ms if m[4] == team]
+                    out_ = [m for m in ms if m[3] == team]
+                    who = lambda L: ", ".join(f"{m[2]} {m[1]}".strip() for m in L[:-1]) + (" and " if len(L) > 1 else "") + f"{L[-1][2]} {L[-1][1]}".strip()  # noqa: E731
+                    frm = sorted({m[3] for m in inn})
+                    desc = f"Acquired {who(inn)} from {' and '.join(TEAM_WORDS[f][0] for f in frm)}" + (f" in exchange for {who(out_)}" if out_ else " in a trade") + \
+                        ". (Seen on the team rosters; full terms once the league's transaction log posts the deal.)"
+                    kept.append([today, team, desc, "trade", [m[0] for m in inn + out_]])
+            print(f"Trades: {len(moves)} roster moves; {sum(1 for m in kept if m[0] == today)} roster-based lines today")
+        save(ROSTERS, {"at": now.isoformat(timespec="seconds"), "players": cur, "moves": kept})
+    else:
+        print("Trades: rosters not read this time")
+    # once ESPN's log lists any of a line's players in a trade within 5 days, its own lines take over
+    espn_named = [(r[0], fold(r[2])) for r in espn_rows if r[3] == "trade"]
+    names = {k: v[1] for k, v in ((snap.get("players") or {}) | (cur or {})).items()}
+    def covered(m):
+        d0 = dt.date.fromisoformat(m[0])
+        return any(abs((dt.date.fromisoformat(d) - d0).days) <= 5 and any(fold(names.get(pid, "#")) in txt for pid in m[4]) for d, txt in espn_named)
+    return [m[:4] for m in kept if not covered(m)]
+
 
 # ---------- putting it together ----------
 def update(now=None):
@@ -305,6 +393,15 @@ def update(now=None):
     morning = load(MORNING, {}) or {}
     rows = morning.get("transactions") or []
     names = name_index()
+    try:
+        fresh = latest_news() + (morning.get("news") or [])
+    except Exception as e:  # noqa: BLE001
+        print(f"Trades: news failed ({e})")
+        fresh = morning.get("news") or []
+    try:
+        rows = rows + roster_moves(rows, fresh, now)
+    except Exception as e:  # noqa: BLE001
+        print(f"Trades: roster check failed ({e})")
     trades = group(rows, names)
 
     # Basketball-Reference: only when a recent trade still lacks its write-up, and not more than every 3 hours
@@ -325,11 +422,6 @@ def update(now=None):
         old["bbrAll"] = bbr
     trades = merge_by_bbr(trades, bbr)
 
-    try:
-        fresh = latest_news() + (morning.get("news") or [])
-    except Exception as e:  # noqa: BLE001
-        print(f"Trades: news failed ({e})")
-        fresh = morning.get("news") or []
 
     out = []
     for t in trades:
