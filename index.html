@@ -754,10 +754,18 @@ function maxPoints(night){
 function myPicksHtml(u){
   const o = MORNING && MORNING.odds && MORNING.odds[u.id];
   if(!window.MyPicks) return "";
-  const waiting = `<div class="mp bet"><div class="h"><span>🎯 Your pick · <b>lines not posted yet</b></span></div><div class="note" style="margin:4px 0 0">Sportsbooks post lines through the day before a game. Picks open here as soon as this game's lines are in (we check every hour, 10 AM to 11 PM Central).</div></div>`;
-  if(!o) return MyPicks.started(u.t) ? "" : waiting;
-  const opts = MyPicks.options(u, o); if(!opts.length) return MyPicks.started(u.t) ? "" : waiting;
   const locked = MyPicks.started(u.t);
+  // player props don't need sportsbook lines (the line is his season average), so they're open even before the lines post
+  let props = []; try{ props = MyPicks.propsFor(u, PLAYERS); }catch(_){}
+  const propsBox = () => { const pMine = props.filter(x => MyPicks.propOf(x.key)).length, SL = {pts: "pts", reb: "reb", ast: "ast"};
+    const propRow = x => { const cur = MyPicks.propOf(x.key); const b = side => `<button class="${cur && cur.side === side ? "on" : ""}" data-prop="${esc(x.key)}|${side}"${locked ? " disabled" : ""}>${side === "over" ? "O" : "U"} ${x.line}</button>`;
+      return `<div class="r pr"><span title="${esc(x.name)}">${esc(x.name.split(" ").slice(-1)[0])} ${SL[x.stat]}</span>${b("over")}${b("under")}<i></i></div>`; };
+    return props.length ? `<details class="props"${pMine ? " open" : ""}><summary>Player props${pMine ? ` · ${pMine} picked` : ""} <small>(line = his season average)</small></summary>${props.map(propRow).join("")}</details>` : ""; };
+  const opts = o ? MyPicks.options(u, o) : [];
+  if(!opts.length){
+    if(locked) return "";
+    return `<div class="mp bet"><div class="h"><span>🎯 Your pick · <b>game lines not posted yet</b></span><a href="picks.html">${MyPicks.used(MyPicks.nightOf(u.t))}/${MyPicks.limitFor(MyPicks.nightOf(u.t))} that night · My record →</a></div><div class="note" style="margin:4px 0 0">Sportsbooks post the winner, spread and total through the day before a game; they open here as soon as they're in (we check every hour, 10 AM to 11 PM Central). Player props are open now.</div>${propsBox()}</div>`;
+  }
   const btn = x => { const cur = MyPicks.pickOf(u.id, x.type), on = cur && cur.side === x.side;
     const txt = x.type === "ml" ? `${esc(x.side)} ${sgnNum(x.odds)}` : x.type === "spread" ? `${esc(x.side)} ${x.line === 0 ? "PK" : sgnNum(x.line)}` : `${x.side === "over" ? "O" : "U"} ${x.line}`;
     return `<button class="${on ? "on" : ""}" data-mp="${esc(u.id)}|${x.type}|${esc(x.side)}"${locked ? " disabled" : ""} title="${on ? "Your pick. Tap again to take it back" : "Pick this"}">${txt}</button>`; };
@@ -765,13 +773,10 @@ function myPicksHtml(u){
   const lockBtn = type => { const k = MyPicks.key(u.id, type); if(!MyPicks.pickOf(u.id, type)) return `<i></i>`; const on = lk === k; return `<button class="lk ${on ? "on" : ""}" data-lock="${esc(k)}"${locked ? " disabled" : ""} title="${on ? "Your Lock of the Day: pays double, −25 if it loses. Tap to remove." : "Make this your Lock of the Day: double if it wins, −25 if it loses"}">🔒</button>`; };
   const row = (type, label) => { const r = opts.filter(x => x.type === type); return r.length ? `<div class="r"><span>${label}</span>${r.map(btn).join("")}${lockBtn(type)}</div>` : ""; };
   const mine = ["ml", "spread", "total"].filter(t => MyPicks.pickOf(u.id, t)).length;
-  const props = MyPicks.propsFor(u, PLAYERS), pMine = props.filter(x => MyPicks.propOf(x.key)).length, SL = {pts: "pts", reb: "reb", ast: "ast"};
-  const propRow = x => { const cur = MyPicks.propOf(x.key); const b = side => `<button class="${cur && cur.side === side ? "on" : ""}" data-prop="${esc(x.key)}|${side}"${locked ? " disabled" : ""}>${side === "over" ? "O" : "U"} ${x.line}</button>`;
-    return `<div class="r pr"><span title="${esc(x.name)}">${esc(x.name.split(" ").slice(-1)[0])} ${SL[x.stat]}</span>${b("over")}${b("under")}<i></i></div>`; };
   const n = MyPicks.used(night);
   const gm = (maxPoints(night).perGame || {})[u.id] || 0;
   return `<div class="mp bet"><div class="h"><span>🎯 Your pick${locked ? " · locked" : ""}${gm ? ` · <b class="mx">up to +${gm}</b>` : ""}</span><a href="picks.html">${n}/${MyPicks.limitFor(night)} tonight · My record →</a></div>${row("ml", "Winner")}${row("spread", "Spread")}${row("total", "Total")}
-    ${props.length ? `<details class="props"${pMine ? " open" : ""}><summary>Player props${pMine ? ` · ${pMine} picked` : ""} <small>(line = his season average)</small></summary>${props.map(propRow).join("")}</details>` : ""}</div>`;
+    ${propsBox()}</div>`;
 }
 document.addEventListener("click", e => {
   if(!window.MyPicks || !e.target.closest) return;
