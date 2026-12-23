@@ -67,6 +67,38 @@ function filtered(code){
   if(F.games !== "all") list = list.slice(-(+F.games));
   return list;
 }
+/* ---------- schedule analysis: who a team has played, and how it did against good teams ----------
+   Power 10 (first version, to be refined): on the day of a game, the 10 teams with the best record over their
+   last 10 games (point margin breaks ties; a team needs 5 games to qualify). */
+let P10 = new Map();
+function power10(date){
+  if(P10.has(date)) return P10.get(date);
+  const by = {};
+  (LEAGUE ? LEAGUE.games : []).filter(g => g[1] < date).sort((a, b) => a[1].localeCompare(b[1])).forEach(g => {
+    const m = g[4][0] - g[5][0];
+    (by[g[2]] = by[g[2]] || []).push(m); (by[g[3]] = by[g[3]] || []).push(-m);
+  });
+  const hot = Object.entries(by).filter(([, L]) => L.length >= 5).map(([t, L]) => { const last = L.slice(-10); return {t, w: last.filter(m => m > 0).length, m: last.reduce((a, b) => a + b, 0) / last.length}; })
+    .sort((a, b) => b.w - a.w || b.m - a.m).slice(0, 10).map(x => x.t);
+  const set = new Set(hot); P10.set(date, set); return set;
+}
+function margins(){ const m = {}; (LEAGUE ? LEAGUE.games : []).forEach(g => { const d = g[4][0] - g[5][0]; (m[g[2]] = m[g[2]] || [0, 0]); m[g[2]][0] += d; m[g[2]][1]++; (m[g[3]] = m[g[3]] || [0, 0]); m[g[3]][0] -= d; m[g[3]][1]++; });
+  return Object.fromEntries(Object.entries(m).map(([t, [a, n]]) => [t, a / n])); }
+let MARGIN = null;
+function schedule(games){
+  MARGIN = MARGIN || margins();
+  const rec = f => { const L = games.filter(f), w = L.filter(g => g.me[0] > g.them[0]).length; return {w, l: L.length - w}; };
+  const n = games.length || 1;
+  return {sos: games.reduce((a, g) => a + winPct(g.opp), 0) / n, oppm: games.reduce((a, g) => a + (MARGIN[g.opp] || 0), 0) / n,
+    vp10: rec(g => power10(g.date).has(g.opp)), v500: rec(g => winPct(g.opp) >= .5), vlt: rec(g => winPct(g.opp) < .5)};
+}
+function remaining(code){
+  const today = new Date().toISOString().slice(0, 10), played = new Set((LEAGUE ? LEAGUE.games : []).map(g => g[0]));
+  const left = ((SCHED && SCHED.games) || []).filter(g => (g[2] === code || g[3] === code) && !played.has(g[0]) && g[1].slice(0, 10) >= today);
+  return left.length ? left.reduce((a, g) => a + winPct(g[2] === code ? g[3] : g[2]), 0) / left.length : NaN;
+}
+const recF = r => r && (r.w + r.l) ? `${r.w}-${r.l}` : "—";
+const rnum = v => v && typeof v === "object" ? (v.w + v.l ? v.w / (v.w + v.l) + v.w / 1000 : NaN) : v;   // a record ranks by win %, then wins
 const poss = s => s[I.fga] - s[I.oreb] + s[I.tov] + 0.44 * s[I.fta];
 function summarize(games){
   const t = COLS.map(() => 0), o = COLS.map(() => 0);
@@ -87,7 +119,7 @@ function summarize(games){
     tovp: 100*t[I.tov]/poss(t), stl: t[I.stl]/n, blk: t[I.blk]/n,
     oefg: efg(o), otovp: 100*o[I.tov]/poss(o), ofg3p: o[I.fg3m]/o[I.fg3a], oftr: o[I.fta]/o[I.fga],
     paint: t[I.paint]/n, fast: t[I.fast]/n, second: t[I.second]/n, offTov: t[I.offTov]/n, bench: t[I.bench]/n,
-    opaint: o[I.paint]/n};
+    opaint: o[I.paint]/n, ...schedule(games)};
 }
 /* stat, label, format, higher is better? */
 const GROUPS = [
@@ -96,14 +128,20 @@ const GROUPS = [
   ["Defense", [["drtg","Defensive rating",f1,0],["opp","Points allowed",f1,0],["oefg","Opp. effective FG%",pct,0],["otovp","Opp. turnover %",f1,1],["drbp","Def. rebound %",pct,1],["stl","Steals",f1,1],["blk","Blocks",f1,1]]],
   ["Shooting", [["fgp","FG%",pct,1],["fg3p","3P%",pct,1],["fg3a","3PA",f1,null],["tpar","3PA rate",pct,null],["ftp","FT%",pct,1],["ftr","FT rate",pct,1],["ofg3p","Opp. 3P%",pct,0]]],
   ["Scoring", [["paint","Paint points",f1,1],["fast","Fast-break points",f1,1],["second","Second-chance points",f1,1],["offTov","Points off turnovers",f1,1],["bench","Bench points",f1,1],["opaint","Opp. paint points",f1,0],["reb","Rebounds",f1,1]]],
+  ["Schedule analysis", [["sos","Strength of schedule",pct,1,"Opponents' average win %. Ranked toughest first."],
+    ["oppm","Opp. point margin",sgn,1,"Opponents' average point margin this season. Ranked toughest first."],
+    ["vp10","vs Power 10",recF,1,"Record against Power 10 teams: the 10 hottest teams over their last 10 games, as of the day of the game."],
+    ["v500","vs .500+ teams",recF,1,"Record against teams with a winning (or .500) record."],
+    ["vlt","vs sub-.500 teams",recF,1,"Record against teams with a losing record."],
+    ["rsos","Remaining schedule",pct,1,"Average win % of the opponents still left on the schedule. Ranked toughest first."]]],
 ];
 function ranks(){
   const all = {};
-  CODES.forEach(c => { const s = summarize(filtered(c)); if(s) all[c] = s; });
+  CODES.forEach(c => { const s = summarize(filtered(c)); if(s){ s.rsos = remaining(c); all[c] = s; } });
   const out = {};
   GROUPS.forEach(([, rows]) => rows.forEach(([k, , , hi]) => {
     if(hi === null) hi = 1;
-    const vals = Object.entries(all).filter(([,s]) => isFinite(s[k])).sort((a,b) => hi ? b[1][k] - a[1][k] : a[1][k] - b[1][k]);
+    const vals = Object.entries(all).filter(([,s]) => isFinite(rnum(s[k]))).sort((a,b) => hi ? rnum(b[1][k]) - rnum(a[1][k]) : rnum(a[1][k]) - rnum(b[1][k]));
     vals.forEach(([c], i) => { (out[c] = out[c] || {})[k] = i + 1; });
   }));
   return {all, out, teams: Object.keys(all).length};
@@ -167,11 +205,12 @@ function drawStats(){
   if(!LEAGUE || !LEAGUE.games.length){ $('statsBody').innerHTML = `<div class="card empty" style="margin-top:12px">No games have been played yet this season. Team stats and ranks appear after the first games (the update runs every morning).</div>`; return; }
   if(!games.length){ $('statsBody').innerHTML = `<div class="card empty" style="margin-top:12px">No games match these filters.</div>`; return; }
   const s = summarize(games), R = ranks(), rk = R.out[CODE] || {};
+  s.rsos = remaining(CODE);
   const badge = k => rk[k] ? `<span class="rk ${rk[k] <= 10 ? "top" : rk[k] > 20 ? "bot" : ""}" title="${ordN(rk[k])} of ${R.teams}">${ordN(rk[k])}</span>` : `<span class="rk">—</span>`;
   const tile = (k, label, fmt, tip) => `<div class="card tile"${tip ? ` title="${esc(tip)}"` : ""}><div class="k">${label}</div><div class="v">${fmt(s[k])}</div><div class="r">${rk[k] ? `${ordN(rk[k])} in the NBA` : ""}</div></div>`;
   $('statsBody').innerHTML = `
-    <div class="big4" style="margin-top:12px">${tile("ortg","Offensive rating",f1)}${tile("drtg","Defensive rating",f1)}${tile("net","Net rating",sgn)}${tile("pace","Pace",f1)}${tile("pe","Team Pulse",f3n,"Points, assists×2, rebounds, steals×2, blocks×2, minus turnovers×2, per 48 minutes")}</div>
-    <div class="groups">${GROUPS.map(([name, rows]) => `<div class="card grp"><h3>${name}</h3>${rows.map(([k, label, fmt]) => `<div class="srow"><span class="k">${label}</span><span class="v">${fmt(s[k])}</span>${badge(k)}</div>`).join("")}</div>`).join("")}</div>
+    <div class="big4" style="margin-top:12px">${tile("ortg","Offensive rating",f1)}${tile("drtg","Defensive rating",f1)}${tile("net","Net rating",sgn)}${tile("pace","Pace",f1)}${tile("pe","Team Pulse",f3n,"Points, assists×2, rebounds, steals×3, blocks×2, minus turnovers×2, per 48 minutes")}</div>
+    <div class="groups">${GROUPS.map(([name, rows]) => `<div class="card grp"><h3>${name}</h3>${rows.map(([k, label, fmt, , tip]) => `<div class="srow"${tip ? ` title="${esc(tip)}"` : ""}><span class="k">${label}</span><span class="v">${fmt(s[k])}</span>${badge(k)}</div>`).join("")}</div>`).join("")}</div>
     <div class="card" style="margin-top:12px"><div class="tw"><table>
       <thead><tr><th class="l">Date</th><th class="l">Opponent</th><th class="l">Result</th><th>Pts</th><th>Opp</th><th>Off rtg</th><th>Def rtg</th><th>eFG%</th><th>3P</th><th>TOV</th><th>Reb</th><th>Ast</th></tr></thead>
       <tbody>${games.slice().reverse().map(g => {
