@@ -68,18 +68,34 @@ function filtered(code){
   return list;
 }
 /* ---------- schedule analysis: who a team has played, and how it did against good teams ----------
-   Power 10 (first version, to be refined): on the day of a game, the 10 teams with the best record over their
-   last 10 games (point margin breaks ties; a team needs 5 games to qualify). */
-let P10 = new Map();
+   Power 10: the 10 hottest teams on the day of a game, by an opponent-adjusted streak over their last 10 games.
+   Each game scores by result and by how good the opponent was going in (its win % before that game):
+     a win  = 1 + 2 x (opp win % - .500)   (beating a .700 team is worth 1.4, beating a .300 team 0.6)
+     a loss = -1 + 2 x (opp win % - .500)  (losing to a .700 team costs 0.6, losing to a .300 team 1.4)
+   The last 5 games count 60%, the 5 before them 40%. Ties go to the better opponent-adjusted point margin
+   (margin plus the opponent's average margin going in). A team needs 5 games to qualify. */
+let P10 = new Map(), STREAK = null;
+function streakLog(){
+  if(STREAK) return STREAK;
+  const rec = {}, mar = {}, log = {};
+  const wp = t => { const r = rec[t]; return r && r.w + r.l >= 3 ? r.w / (r.w + r.l) : .5; };
+  const am = t => { const m = mar[t]; return m && m[1] ? m[0] / m[1] : 0; };
+  (LEAGUE ? LEAGUE.games : []).slice().sort((a, b) => a[1].localeCompare(b[1])).forEach(g => {
+    const m = g[4][0] - g[5][0], side = [[g[2], g[3], m], [g[3], g[2], -m]];
+    side.forEach(([t, o, d]) => { const q = wp(o); (log[t] = log[t] || []).push({date: g[1], pts: (d > 0 ? 1 : -1) + 2 * (q - .5), adj: d + am(o)}); });
+    side.forEach(([t, , d]) => { const r = rec[t] = rec[t] || {w: 0, l: 0}; d > 0 ? r.w++ : r.l++; const x = mar[t] = mar[t] || [0, 0]; x[0] += d; x[1]++; });
+  });
+  return STREAK = log;
+}
+function hotScore(L){
+  const last = L.slice(-10); let s = 0, a = 0, w = 0;
+  last.forEach((x, i) => { const wt = i >= last.length - 5 ? .6 / Math.min(5, last.length) : .4 / Math.max(1, last.length - 5); s += wt * x.pts; a += wt * x.adj; w += wt; });
+  return {score: s / w, adj: a / w};
+}
 function power10(date){
   if(P10.has(date)) return P10.get(date);
-  const by = {};
-  (LEAGUE ? LEAGUE.games : []).filter(g => g[1] < date).sort((a, b) => a[1].localeCompare(b[1])).forEach(g => {
-    const m = g[4][0] - g[5][0];
-    (by[g[2]] = by[g[2]] || []).push(m); (by[g[3]] = by[g[3]] || []).push(-m);
-  });
-  const hot = Object.entries(by).filter(([, L]) => L.length >= 5).map(([t, L]) => { const last = L.slice(-10); return {t, w: last.filter(m => m > 0).length, m: last.reduce((a, b) => a + b, 0) / last.length}; })
-    .sort((a, b) => b.w - a.w || b.m - a.m).slice(0, 10).map(x => x.t);
+  const hot = Object.entries(streakLog()).map(([t, L]) => [t, L.filter(x => x.date < date)]).filter(([, L]) => L.length >= 5)
+    .map(([t, L]) => ({t, ...hotScore(L)})).sort((a, b) => b.score - a.score || b.adj - a.adj).slice(0, 10).map(x => x.t);
   const set = new Set(hot); P10.set(date, set); return set;
 }
 function margins(){ const m = {}; (LEAGUE ? LEAGUE.games : []).forEach(g => { const d = g[4][0] - g[5][0]; (m[g[2]] = m[g[2]] || [0, 0]); m[g[2]][0] += d; m[g[2]][1]++; (m[g[3]] = m[g[3]] || [0, 0]); m[g[3]][0] -= d; m[g[3]][1]++; });
@@ -130,7 +146,7 @@ const GROUPS = [
   ["Scoring", [["paint","Paint points",f1,1],["fast","Fast-break points",f1,1],["second","Second-chance points",f1,1],["offTov","Points off turnovers",f1,1],["bench","Bench points",f1,1],["opaint","Opp. paint points",f1,0],["reb","Rebounds",f1,1]]],
   ["Schedule analysis", [["sos","Strength of schedule",pct,1,"Opponents' average win %. Ranked toughest first."],
     ["oppm","Opp. point margin",sgn,1,"Opponents' average point margin this season. Ranked toughest first."],
-    ["vp10","vs Power 10",recF,1,"Record against Power 10 teams: the 10 hottest teams over their last 10 games, as of the day of the game."],
+    ["vp10","vs Power 10",recF,1,"Record against Power 10 teams: the 10 hottest teams on the day of the game, by an opponent-adjusted streak over their last 10 games (beating good teams counts more, losing to bad teams costs more; the last 5 games count 60%)."],
     ["v500","vs .500+ teams",recF,1,"Record against teams with a winning (or .500) record."],
     ["vlt","vs sub-.500 teams",recF,1,"Record against teams with a losing record."],
     ["rsos","Remaining schedule",pct,1,"Average win % of the opponents still left on the schedule. Ranked toughest first."]]],
